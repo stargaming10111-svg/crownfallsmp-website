@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crownfall SMP</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated Ambient Background -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-grid"></div>
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="crown-icon">👑</span>
+      <span>Crownfall SMP</span>
+    </div>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" id="btn-tab-home" onclick="window.switchTab('home')">Home</button>
+      <button type="button" class="tab-btn" id="btn-tab-rules" onclick="window.switchTab('rules')">Rules</button>
+      <button type="button" class="tab-btn" id="btn-tab-events" onclick="window.switchTab('events')">Events</button>
+      <button type="button" class="tab-btn" id="btn-tab-updates" onclick="window.switchTab('updates')">Updates</button>
+      <button type="button" class="tab-btn admin-tab-btn" id="btn-tab-admin" onclick="window.switchTab('admin')">Admin</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- HOME TAB -->
+    <section id="panel-home" class="tab-panel active">
+      <div class="hero-banner">
+        <span class="badge">Season Live</span>
+        <h1>Welcome to Crownfall SMP</h1>
+        <p>Forge alliances, build kingdoms, and shape the realm. Check the rules before jumping in and stay tuned for upcoming server events.</p>
+        <div class="server-ip-box">
+          <span>Server IP: <strong id="server-ip">play.crownfallsmp.net</strong></span>
+          <button type="button" id="copy-ip-btn" class="btn-secondary" onclick="window.copyServerIP()">Copy IP</button>
+        </div>
+      </div>
+
+      <h2 class="section-subtitle">Featured Announcements</h2>
+      <div id="home-list" class="card-grid"></div>
+    </section>
+
+    <!-- RULES TAB -->
+    <section id="panel-rules" class="tab-panel">
+      <h1>Server Rules &amp; Guidelines</h1>
+      <p class="section-desc">Follow these rules to keep Crownfall SMP fair and fun for everyone.</p>
+      <ol id="rules-list" class="rules-list"></ol>
+    </section>
+
+    <!-- EVENTS TAB -->
+    <section id="panel-events" class="tab-panel">
+      <h1>Upcoming Events</h1>
+      <p class="section-desc">Join community tournaments, boss raids, and seasonal festivities.</p>
+      <div id="events-list" class="card-grid"></div>
+    </section>
+
+    <!-- UPDATES TAB -->
+    <section id="panel-updates" class="tab-panel">
+      <h1>Server Updates &amp; Changelogs</h1>
+      <p class="section-desc">Latest patches, plugin additions, and world changes.</p>
+      <div id="updates-list" class="card-grid"></div>
+    </section>
+
+    <!-- ADMIN TAB -->
+    <section id="panel-admin" class="tab-panel">
+      <!-- Login Gate -->
+      <div id="admin-login-box">
+        <h1>Admin Control Panel</h1>
+        <p class="section-desc">Enter the staff password to add or delete announcements, rules, events, and updates. (Password: <code>crownfall123</code>)</p>
+        <div class="admin-form">
+          <input type="password" id="admin-password-input" placeholder="Enter admin password..." onkeydown="if(event.key==='Enter') window.unlockAdmin()" />
+          <button type="button" class="btn-primary" onclick="window.unlockAdmin()">Unlock Panel</button>
+        </div>
+        <p id="login-error" class="error-text" style="display: none;">Incorrect password. Try again.</p>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="admin-dashboard" style="display: none;">
+        <div class="admin-header-row">
+          <div>
+            <h1>Admin Control Panel</h1>
+            <p class="section-desc">Add or remove items across your website tabs.</p>
+          </div>
+          <div class="admin-actions">
+            <button type="button" class="btn-danger-outline" onclick="window.resetDefaults()">Reset Defaults</button>
+            <button type="button" class="btn-secondary" onclick="window.lockAdmin()">Lock Panel</button>
+          </div>
+        </div>
+
+        <div class="admin-form card">
+          <h2>Add New Content</h2>
+
+          <label for="item-category">Target Tab</label>
+          <select id="item-category" onchange="window.toggleMetaField()">
+            <option value="home">Home (Featured Announcement)</option>
+            <option value="rules">Rules</option>
+            <option value="events">Events</option>
+            <option value="updates">Updates</option>
+          </select>
+
+          <label for="item-title">Title / Rule Heading</label>
+          <input type="text" id="item-title" placeholder="e.g., Nether Dragon Raid or No Griefing" />
+
+          <div id="meta-field-group">
+            <label for="item-meta">Date / Version Tag</label>
+            <input type="text" id="item-meta" placeholder="e.g., Saturday at 7:00 PM EST or v1.4" />
+          </div>
+
+          <label for="item-body">Description / Details</label>
+          <textarea id="item-body" rows="3" placeholder="Write the full details here..."></textarea>
+
+          <div class="publish-row">
+            <button type="button" class="btn-primary" onclick="window.publishItem()">Publish to Website</button>
+            <span id="publish-feedback" class="success-text" style="display: none;">Published!</span>
+          </div>
+        </div>
+
+        <div class="admin-manage-section">
+          <h2>Manage Existing Items</h2>
+          <div id="admin-items-list" class="admin-items-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
