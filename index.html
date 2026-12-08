@@ -18,14 +18,14 @@
         <span class="crown-icon">👑</span>
         <span>Crownfall SMP</span>
       </div>
-      <p class="auth-subtitle">Sign in or create an account to enter the realm.</p>
+      <p class="auth-subtitle">Sign in or request an account to enter the realm.</p>
 
       <div class="auth-mode-toggle">
         <button type="button" id="btn-mode-login" class="auth-mode-btn active" data-action="auth-mode" data-mode="login">Log In</button>
         <button type="button" id="btn-mode-register" class="auth-mode-btn" data-action="auth-mode" data-mode="register">Create Account</button>
       </div>
 
-      <form id="login-form-box" class="auth-form" onsubmit="event.preventDefault(); window.loginUser();">
+      <form id="login-form-box" class="auth-form" data-form="login">
         <label for="login-username">Username</label>
         <input type="text" id="login-username" placeholder="Enter your username..." autocomplete="username" />
 
@@ -36,7 +36,7 @@
       </form>
 
       <div id="register-form-box" class="auth-form" style="display: none;">
-        <form id="register-form-fields" class="auth-form" onsubmit="event.preventDefault(); window.registerUser();">
+        <form id="register-form-fields" class="auth-form" data-form="register">
           <label for="register-username">Choose Username</label>
           <input type="text" id="register-username" placeholder="e.g., SteveBuilder" autocomplete="username" />
 
@@ -130,7 +130,7 @@
           <div class="admin-header-row">
             <div>
               <h1>Admin Control Panel</h1>
-              <p class="section-desc">Switch between admin sub-tabs to review account requests, manage users, add content, or edit existing items.</p>
+              <p class="section-desc">Manage users, review account requests, publish content, and update server settings.</p>
             </div>
           </div>
 
@@ -151,7 +151,7 @@
                   <h2>Registered Accounts &amp; Admin Access</h2>
                   <span class="user-count-pill">Total Users: <strong id="admin-user-counter">0</strong></span>
                 </div>
-                <p class="section-desc" style="margin-bottom: 0;">Manage accounts, toggle Plays status, grant or revoke Admin Panel access, and control new account signups.</p>
+                <p class="section-desc" style="margin-bottom: 0;">Toggle Plays status, manage admin roles or accounts, and open or close new registrations.</p>
               </div>
               <div class="registration-toggle-wrap">
                 <span class="reg-status-label">Registration:</span>
@@ -167,7 +167,7 @@
             <div class="admin-subpanel-header">
               <div>
                 <h2>Account Creation Requests</h2>
-                <p class="section-desc" style="margin-bottom: 0;">Review new account signups and accept or decline them.</p>
+                <p class="section-desc" style="margin-bottom: 0;">Review pending account requests and accept or decline them.</p>
               </div>
             </div>
             <div id="admin-requests-list" class="admin-items-list" style="margin-top: 1.1rem;"></div>
@@ -175,7 +175,7 @@
 
           <!-- ADMIN SUBTAB 3: ADD CONTENT -->
           <div id="admin-subpanel-add" class="admin-subpanel card" style="display: none;">
-            <form class="admin-form" onsubmit="event.preventDefault(); window.publishItem();">
+            <form class="admin-form" data-form="publish">
               <h2>Add New Content</h2>
 
               <label for="item-category">Target Tab</label>
@@ -222,12 +222,12 @@
             <div class="admin-subpanel-header">
               <div>
                 <h2>Home Server IP &amp; Existing Items</h2>
-                <p class="section-desc" style="margin-bottom: 0;">Update the Home page Server IP or edit/delete items across tabs.</p>
+                <p class="section-desc" style="margin-bottom: 0;">Change the Home page Server IP or edit/delete items across tabs.</p>
               </div>
               <button type="button" id="btn-reset-defaults" class="btn-danger-outline btn-sm" data-action="reset-defaults">Reset Defaults</button>
             </div>
 
-            <form class="ip-settings-box" onsubmit="event.preventDefault(); window.saveServerIP();">
+            <form class="ip-settings-box" data-form="server-ip">
               <label for="admin-server-ip-input">Home Page Server IP</label>
               <div class="ip-settings-row">
                 <input type="text" id="admin-server-ip-input" placeholder="e.g., play.crownfallsmp.net" />

@@ -1,6 +1,6 @@
 (function () {
-  var STORAGE_KEY = "crownfall_smp_3files_v6";
-  var SESSION_KEY = "crownfall_smp_session_v6";
+  var STORAGE_KEY = "crownfall_smp_3files_v7";
+  var SESSION_KEY = "crownfall_smp_session_v7";
   var memoryStore = {};
 
   var defaultData = {
@@ -108,10 +108,12 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          parsed.serverIp = typeof parsed.serverIp === "string" && parsed.serverIp.trim()
-            ? parsed.serverIp.trim()
-            : defaultData.serverIp;
-          parsed.registrationOpen = typeof parsed.registrationOpen === "boolean" ? parsed.registrationOpen : true;
+          parsed.serverIp =
+            typeof parsed.serverIp === "string" && parsed.serverIp.trim()
+              ? parsed.serverIp.trim()
+              : defaultData.serverIp;
+          parsed.registrationOpen =
+            typeof parsed.registrationOpen === "boolean" ? parsed.registrationOpen : true;
           parsed.pendingRequests = Array.isArray(parsed.pendingRequests) ? parsed.pendingRequests : [];
           if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
             parsed.users = cloneDefaults().users;
@@ -200,7 +202,7 @@
     }
   }
 
-  window.saveServerIP = function () {
+  function saveServerIP() {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
 
@@ -222,7 +224,7 @@
         feedback.style.display = "none";
       }, 2000);
     }
-  };
+  }
 
   function syncRegistrationUI() {
     var isOpen = siteData.registrationOpen !== false;
@@ -244,7 +246,7 @@
     }
   }
 
-  window.switchAuthMode = function (mode) {
+  function switchAuthMode(mode) {
     activeAuthMode = mode === "register" ? "register" : "login";
     var isLogin = activeAuthMode === "login";
     var btnLogin = document.getElementById("btn-mode-login");
@@ -258,9 +260,9 @@
     if (registerBox) registerBox.style.display = isLogin ? "none" : "block";
     setAuthMessage("", "");
     syncRegistrationUI();
-  };
+  }
 
-  window.loginUser = function () {
+  function loginUser() {
     var usernameInput = document.getElementById("login-username");
     var passwordInput = document.getElementById("login-password");
     var username = usernameInput ? usernameInput.value.trim() : "";
@@ -274,7 +276,10 @@
     var users = siteData.users || [];
     var matched = null;
     for (var i = 0; i < users.length; i++) {
-      if (users[i].username.toLowerCase() === username.toLowerCase() && users[i].password === password) {
+      if (
+        users[i].username.toLowerCase() === username.toLowerCase() &&
+        users[i].password === password
+      ) {
         matched = users[i];
         break;
       }
@@ -299,9 +304,9 @@
     setAuthMessage("", "");
     syncAuthView();
     renderAll();
-  };
+  }
 
-  window.registerUser = function () {
+  function registerUser() {
     if (siteData.registrationOpen === false) {
       setAuthMessage("Account registration is currently closed.", "error");
       return;
@@ -336,36 +341,68 @@
     var pending = siteData.pendingRequests || [];
     for (var p = 0; p < pending.length; p++) {
       if (pending[p].username.toLowerCase() === username.toLowerCase()) {
-        setAuthMessage("An account request with that username is already pending review.", "error");
+        setAuthMessage(
+          "An account request with that username is already pending review.",
+          "error"
+        );
         return;
       }
     }
 
-    var requestItem = {
-      id: "req-" + Date.now(),
+    pending.push({
+      id: "req-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
       username: username,
       password: password,
       createdAt: new Date().toLocaleDateString()
-    };
+    });
 
-    pending.push(requestItem);
     siteData.pendingRequests = pending;
     saveData();
 
     if (usernameInput) usernameInput.value = "";
     if (passwordInput) passwordInput.value = "";
     renderAdminRequests();
-    window.switchAuthMode("login");
-    setAuthMessage("Account request submitted! An admin must approve it before you can log in.", "success");
-  };
+    switchAuthMode("login");
+    setAuthMessage(
+      "Account request submitted! An admin must approve it before you can log in.",
+      "success"
+    );
+  }
 
-  window.logoutUser = function () {
+  function logoutUser() {
     currentUserId = null;
     editingItemId = null;
     editItemPhotoData = "";
     storageRemove(SESSION_KEY);
     syncAuthView();
-  };
+  }
+
+  function applyTabAndSubtabClasses() {
+    var tabs = ["home", "rules", "events", "updates", "admin"];
+    for (var i = 0; i < tabs.length; i++) {
+      var name = tabs[i];
+      var btn = document.getElementById("btn-tab-" + name);
+      var panel = document.getElementById("panel-" + name);
+      if (btn) btn.classList.toggle("active", name === activeTabName);
+      if (panel) panel.classList.toggle("active", name === activeTabName);
+    }
+
+    var allowed = ["users", "requests", "add", "manage"];
+    if (allowed.indexOf(activeAdminSubtab) === -1) {
+      activeAdminSubtab = "users";
+    }
+    for (var j = 0; j < allowed.length; j++) {
+      var key = allowed[j];
+      var subBtn = document.getElementById("btn-admin-" + key);
+      var subPanel = document.getElementById("admin-subpanel-" + key);
+      var isActive = key === activeAdminSubtab;
+      if (subBtn) subBtn.classList.toggle("active", isActive);
+      if (subPanel) {
+        subPanel.classList.toggle("active", isActive);
+        subPanel.style.display = isActive ? "block" : "none";
+      }
+    }
+  }
 
   function syncAuthView() {
     var user = getCurrentUser();
@@ -375,7 +412,7 @@
     if (!user) {
       if (gate) gate.style.display = "flex";
       if (shell) shell.style.display = "none";
-      window.switchAuthMode(activeAuthMode);
+      switchAuthMode(activeAuthMode);
       return;
     }
 
@@ -404,8 +441,7 @@
       if (dashboardBox) dashboardBox.style.display = "none";
     }
 
-    window.switchTab(activeTabName);
-    window.switchAdminSubtab(activeAdminSubtab);
+    applyTabAndSubtabClasses();
     syncRegistrationUI();
     syncServerIPDisplay();
   }
@@ -424,15 +460,25 @@
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
       var photoHtml = isSafePhotoUrl(item.photo)
-        ? '<img src="' + escapeAttr(item.photo) + '" alt="' + escapeAttr(item.title) + '" class="card-photo" />'
+        ? '<img src="' +
+          escapeAttr(item.photo) +
+          '" alt="' +
+          escapeAttr(item.title) +
+          '" class="card-photo" />'
         : "";
 
       html +=
-        '<article class="card" style="animation-delay:' + (i * 0.05) + 's">' +
+        '<article class="card" style="animation-delay:' +
+        i * 0.05 +
+        's">' +
         photoHtml +
         (item.meta ? '<span class="card-meta">' + escapeHtml(item.meta) + "</span>" : "") +
-        "<h3>" + escapeHtml(item.title) + "</h3>" +
-        "<p>" + escapeHtml(item.body) + "</p>" +
+        "<h3>" +
+        escapeHtml(item.title) +
+        "</h3>" +
+        "<p>" +
+        escapeHtml(item.body) +
+        "</p>" +
         "</article>";
     }
     container.innerHTML = html;
@@ -452,9 +498,15 @@
     for (var i = 0; i < rules.length; i++) {
       var rule = rules[i];
       html +=
-        '<li style="animation-delay:' + (i * 0.05) + 's">' +
-        "<strong>" + escapeHtml(rule.title) + "</strong>" +
-        "<span>" + escapeHtml(rule.body) + "</span>" +
+        '<li style="animation-delay:' +
+        i * 0.05 +
+        's">' +
+        "<strong>" +
+        escapeHtml(rule.title) +
+        "</strong>" +
+        "<span>" +
+        escapeHtml(rule.body) +
+        "</span>" +
         "</li>";
     }
     list.innerHTML = html;
@@ -499,7 +551,8 @@
         '">' +
         (isPlaying ? "Plays" : "Doesnt play") +
         "</span>";
-      html += '<span class="user-meta-text">Joined: ' + escapeHtml(u.createdAt || "Member") + "</span>";
+      html +=
+        '<span class="user-meta-text">Joined: ' + escapeHtml(u.createdAt || "Member") + "</span>";
       html += "</div>";
 
       html += '<div class="admin-row-btns">';
@@ -520,7 +573,7 @@
       if (u.isAdmin) {
         html +=
           '<button type="button" class="btn-secondary btn-sm" ' +
-          (isSelf ? 'disabled title="Cannot remove your own active admin access"' : '') +
+          (isSelf ? 'disabled title="Cannot remove your own active admin access"' : "") +
           ' data-action="toggle-admin" data-user-id="' +
           safeUserId +
           '">Revoke Admin</button>';
@@ -572,7 +625,10 @@
       html += '<div class="admin-item-title-wrap">';
       html += "<strong>" + escapeHtml(req.username) + "</strong>";
       html += '<span class="admin-item-tag">Pending Review</span>';
-      html += '<span class="user-meta-text">Requested: ' + escapeHtml(req.createdAt || "Recently") + "</span>";
+      html +=
+        '<span class="user-meta-text">Requested: ' +
+        escapeHtml(req.createdAt || "Recently") +
+        "</span>";
       html += "</div>";
 
       html += '<div class="admin-row-btns">';
@@ -612,9 +668,15 @@
         html += '<div class="admin-item-row">';
         html +=
           '<div class="admin-item-title-wrap">' +
-          '<span class="admin-item-tag">' + escapeHtml(cat) + "</span>" +
-          "<strong>" + escapeHtml(item.title) + "</strong>" +
-          (isSafePhotoUrl(item.photo) ? '<span class="card-meta" style="margin:0 0 0 0.4rem;">[Photo]</span>' : "") +
+          '<span class="admin-item-tag">' +
+          escapeHtml(cat) +
+          "</span>" +
+          "<strong>" +
+          escapeHtml(item.title) +
+          "</strong>" +
+          (isSafePhotoUrl(item.photo)
+            ? '<span class="card-meta" style="margin:0 0 0 0.4rem;">[Photo]</span>'
+            : "") +
           "</div>";
         html += '<div class="admin-row-btns">';
         html +=
@@ -674,7 +736,10 @@
 
             if (isSafePhotoUrl(currentPhoto)) {
               html += '<div class="photo-preview-wrap">';
-              html += '<img src="' + escapeAttr(currentPhoto) + '" alt="Edit preview" class="photo-preview-img" />';
+              html +=
+                '<img src="' +
+                escapeAttr(currentPhoto) +
+                '" alt="Edit preview" class="photo-preview-img" />';
               html +=
                 '<button type="button" class="btn-secondary btn-sm" data-action="clear-edit-photo" data-category="' +
                 safeCat +
@@ -725,16 +790,16 @@
     syncRegistrationUI();
   }
 
-  window.toggleRegistration = function () {
+  function toggleRegistration() {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
 
     siteData.registrationOpen = siteData.registrationOpen === false ? true : false;
     saveData();
     syncRegistrationUI();
-  };
+  }
 
-  window.toggleUserPlays = function (userId) {
+  function toggleUserPlays(userId) {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
 
@@ -748,9 +813,9 @@
 
     saveData();
     renderAdminUsers();
-  };
+  }
 
-  window.acceptAccountRequest = function (requestId) {
+  function acceptAccountRequest(requestId) {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
 
@@ -781,7 +846,7 @@
 
     if (!duplicate) {
       siteData.users.push({
-        id: "user-" + Date.now(),
+        id: "user-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
         username: targetReq.username,
         password: targetReq.password,
         isAdmin: false,
@@ -793,9 +858,9 @@
     saveData();
     renderAdminUsers();
     renderAdminRequests();
-  };
+  }
 
-  window.declineAccountRequest = function (requestId) {
+  function declineAccountRequest(requestId) {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
 
@@ -804,9 +869,9 @@
     });
     saveData();
     renderAdminRequests();
-  };
+  }
 
-  window.toggleUserAdmin = function (userId) {
+  function toggleUserAdmin(userId) {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
 
@@ -823,11 +888,10 @@
     }
 
     saveData();
-    syncAuthView();
     renderAdminUsers();
-  };
+  }
 
-  window.deleteUserAccount = function (userId, username) {
+  function deleteUserAccount(userId, username) {
     var actor = getCurrentUser();
     if (!actor || !actor.isAdmin) return;
     if (userId === currentUserId || userId === "user-admin-1") return;
@@ -840,44 +904,28 @@
     });
     saveData();
     renderAdminUsers();
-  };
+  }
 
-  window.switchTab = function (tabName) {
+  function switchTab(tabName) {
     activeTabName = tabName || "home";
-    var tabs = ["home", "rules", "events", "updates", "admin"];
-    for (var i = 0; i < tabs.length; i++) {
-      var name = tabs[i];
-      var btn = document.getElementById("btn-tab-" + name);
-      var panel = document.getElementById("panel-" + name);
-      if (btn) btn.classList.toggle("active", name === activeTabName);
-      if (panel) panel.classList.toggle("active", name === activeTabName);
-    }
-  };
+    applyTabAndSubtabClasses();
+  }
 
-  window.switchAdminSubtab = function (subtabName) {
+  function switchAdminSubtab(subtabName) {
     var allowed = ["users", "requests", "add", "manage"];
     activeAdminSubtab = allowed.indexOf(subtabName) !== -1 ? subtabName : "users";
-
-    for (var i = 0; i < allowed.length; i++) {
-      var key = allowed[i];
-      var btn = document.getElementById("btn-admin-" + key);
-      var panel = document.getElementById("admin-subpanel-" + key);
-      var isActive = key === activeAdminSubtab;
-      if (btn) btn.classList.toggle("active", isActive);
-      if (panel) {
-        panel.classList.toggle("active", isActive);
-        panel.style.display = isActive ? "block" : "none";
-      }
-    }
+    applyTabAndSubtabClasses();
     if (activeAdminSubtab === "manage") {
       syncServerIPDisplay();
     }
-  };
+  }
 
-  window.copyServerIP = function () {
+  function copyServerIP() {
     var ipEl = document.getElementById("server-ip");
     var btn = document.getElementById("copy-ip-btn");
-    var ipText = (siteData.serverIp && siteData.serverIp.trim()) || (ipEl ? ipEl.textContent : "play.crownfallsmp.net");
+    var ipText =
+      (siteData.serverIp && siteData.serverIp.trim()) ||
+      (ipEl ? ipEl.textContent : "play.crownfallsmp.net");
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(ipText).catch(function () {});
@@ -898,9 +946,18 @@
         btn.textContent = "Copy IP";
       }, 1800);
     }
-  };
+  }
 
-  window.toggleCategoryFields = function () {
+  function clearNewPhoto() {
+    newItemPhotoData = "";
+    var urlInput = document.getElementById("item-photo-url");
+    var fileInput = document.getElementById("item-photo-file");
+    if (urlInput) urlInput.value = "";
+    if (fileInput) fileInput.value = "";
+    syncNewPhotoPreview();
+  }
+
+  function toggleCategoryFields() {
     var catSelect = document.getElementById("item-category");
     var cat = catSelect ? catSelect.value : "home";
     var isRule = cat === "rules";
@@ -908,8 +965,8 @@
     var photoGroup = document.getElementById("photo-field-group");
     if (metaGroup) metaGroup.style.display = isRule ? "none" : "block";
     if (photoGroup) photoGroup.style.display = isRule ? "none" : "grid";
-    if (isRule) window.clearNewPhoto();
-  };
+    if (isRule) clearNewPhoto();
+  }
 
   function syncNewPhotoPreview() {
     var wrap = document.getElementById("new-photo-preview-wrap");
@@ -924,15 +981,15 @@
     }
   }
 
-  window.updateNewPhotoPreview = function () {
+  function updateNewPhotoPreview() {
     var urlInput = document.getElementById("item-photo-url");
     var fileInput = document.getElementById("item-photo-file");
     if (fileInput) fileInput.value = "";
     newItemPhotoData = urlInput ? urlInput.value.trim() : "";
     syncNewPhotoPreview();
-  };
+  }
 
-  window.handleNewPhotoFile = function (input) {
+  function handleNewPhotoFile(input) {
     if (!input || !input.files || !input.files[0]) return;
     var reader = new FileReader();
     reader.onload = function (e) {
@@ -942,18 +999,9 @@
       syncNewPhotoPreview();
     };
     reader.readAsDataURL(input.files[0]);
-  };
+  }
 
-  window.clearNewPhoto = function () {
-    newItemPhotoData = "";
-    var urlInput = document.getElementById("item-photo-url");
-    var fileInput = document.getElementById("item-photo-file");
-    if (urlInput) urlInput.value = "";
-    if (fileInput) fileInput.value = "";
-    syncNewPhotoPreview();
-  };
-
-  window.publishItem = function () {
+  function publishItem() {
     var user = getCurrentUser();
     if (!user || !user.isAdmin) return;
 
@@ -973,7 +1021,7 @@
     }
 
     var newItem = {
-      id: cat + "-" + Date.now(),
+      id: cat + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
       title: title,
       meta: cat === "rules" ? "" : meta,
       photo: cat === "rules" ? "" : newItemPhotoData,
@@ -992,7 +1040,7 @@
     if (titleEl) titleEl.value = "";
     if (metaEl) metaEl.value = "";
     if (bodyEl) bodyEl.value = "";
-    window.clearNewPhoto();
+    clearNewPhoto();
 
     var feedback = document.getElementById("publish-feedback");
     if (feedback) {
@@ -1001,7 +1049,7 @@
         feedback.style.display = "none";
       }, 2000);
     }
-  };
+  }
 
   function findItem(category, id) {
     var list = siteData[category] || [];
@@ -1011,27 +1059,27 @@
     return null;
   }
 
-  window.startEditItem = function (category, id) {
+  function startEditItem(category, id) {
     var item = findItem(category, id);
     editingItemId = id;
-    editItemPhotoData = item ? (item.photo || "") : "";
+    editItemPhotoData = item ? item.photo || "" : "";
     renderAdminList();
-  };
+  }
 
-  window.cancelEditItem = function () {
+  function cancelEditItem() {
     editingItemId = null;
     editItemPhotoData = "";
     renderAdminList();
-  };
+  }
 
-  window.updateEditPhotoUrl = function (id) {
+  function updateEditPhotoUrl(id) {
     var urlInput = document.getElementById("edit-photo-url-" + id);
     var fileInput = document.getElementById("edit-photo-file-" + id);
     if (fileInput) fileInput.value = "";
     editItemPhotoData = urlInput ? urlInput.value.trim() : "";
-  };
+  }
 
-  window.handleEditPhotoFile = function (id, input) {
+  function handleEditPhotoFile(id, input) {
     if (!input || !input.files || !input.files[0]) return;
     var reader = new FileReader();
     reader.onload = function (e) {
@@ -1039,14 +1087,14 @@
       renderAdminList();
     };
     reader.readAsDataURL(input.files[0]);
-  };
+  }
 
-  window.clearEditPhoto = function () {
+  function clearEditPhoto() {
     editItemPhotoData = "";
     renderAdminList();
-  };
+  }
 
-  window.saveEditedItem = function (category, id) {
+  function saveEditedItem(category, id) {
     var user = getCurrentUser();
     if (!user || !user.isAdmin) return;
 
@@ -1080,9 +1128,9 @@
     editItemPhotoData = "";
     saveData();
     renderAll();
-  };
+  }
 
-  window.deleteItem = function (category, id) {
+  function deleteItem(category, id) {
     var user = getCurrentUser();
     if (!user || !user.isAdmin) return;
 
@@ -1095,13 +1143,17 @@
     });
     saveData();
     renderAll();
-  };
+  }
 
-  window.resetDefaults = function () {
+  function resetDefaults() {
     var user = getCurrentUser();
     if (!user || !user.isAdmin) return;
 
-    if (confirm("Reset Home, Rules, Events, Updates, server IP, registration status, requests, and default accounts?")) {
+    if (
+      confirm(
+        "Reset Home, Rules, Events, Updates, server IP, registration status, requests, and default accounts?"
+      )
+    ) {
       editingItemId = null;
       editItemPhotoData = "";
       siteData = cloneDefaults();
@@ -1113,7 +1165,24 @@
       syncAuthView();
       renderAll();
     }
-  };
+  }
+
+  document.addEventListener("submit", function (event) {
+    var form = event.target ? event.target.closest("[data-form]") : null;
+    if (!form) return;
+    event.preventDefault();
+
+    var formType = form.getAttribute("data-form");
+    if (formType === "login") {
+      loginUser();
+    } else if (formType === "register") {
+      registerUser();
+    } else if (formType === "publish") {
+      publishItem();
+    } else if (formType === "server-ip") {
+      saveServerIP();
+    }
+  });
 
   document.addEventListener("click", function (event) {
     var target = event.target ? event.target.closest("[data-action]") : null;
@@ -1121,41 +1190,41 @@
 
     var action = target.getAttribute("data-action");
     if (action === "auth-mode") {
-      window.switchAuthMode(target.getAttribute("data-mode"));
+      switchAuthMode(target.getAttribute("data-mode"));
     } else if (action === "tab") {
-      window.switchTab(target.getAttribute("data-tab"));
+      switchTab(target.getAttribute("data-tab"));
     } else if (action === "admin-subtab") {
-      window.switchAdminSubtab(target.getAttribute("data-subtab"));
+      switchAdminSubtab(target.getAttribute("data-subtab"));
     } else if (action === "toggle-registration") {
-      window.toggleRegistration();
+      toggleRegistration();
     } else if (action === "toggle-plays") {
-      window.toggleUserPlays(target.getAttribute("data-user-id"));
+      toggleUserPlays(target.getAttribute("data-user-id"));
     } else if (action === "accept-request") {
-      window.acceptAccountRequest(target.getAttribute("data-request-id"));
+      acceptAccountRequest(target.getAttribute("data-request-id"));
     } else if (action === "decline-request") {
-      window.declineAccountRequest(target.getAttribute("data-request-id"));
+      declineAccountRequest(target.getAttribute("data-request-id"));
     } else if (action === "logout") {
-      window.logoutUser();
+      logoutUser();
     } else if (action === "copy-ip") {
-      window.copyServerIP();
+      copyServerIP();
     } else if (action === "reset-defaults") {
-      window.resetDefaults();
+      resetDefaults();
     } else if (action === "clear-new-photo") {
-      window.clearNewPhoto();
+      clearNewPhoto();
     } else if (action === "toggle-admin") {
-      window.toggleUserAdmin(target.getAttribute("data-user-id"));
+      toggleUserAdmin(target.getAttribute("data-user-id"));
     } else if (action === "delete-user") {
-      window.deleteUserAccount(target.getAttribute("data-user-id"), target.getAttribute("data-username"));
+      deleteUserAccount(target.getAttribute("data-user-id"), target.getAttribute("data-username"));
     } else if (action === "edit-item") {
-      window.startEditItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
+      startEditItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
     } else if (action === "delete-item") {
-      window.deleteItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
+      deleteItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
     } else if (action === "clear-edit-photo") {
-      window.clearEditPhoto();
+      clearEditPhoto();
     } else if (action === "save-edit-item") {
-      window.saveEditedItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
+      saveEditedItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
     } else if (action === "cancel-edit-item") {
-      window.cancelEditItem();
+      cancelEditItem();
     }
   });
 
@@ -1163,11 +1232,11 @@
     var el = event.target;
     if (!el) return;
     if (el.id === "item-category") {
-      window.toggleCategoryFields();
+      toggleCategoryFields();
     } else if (el.id === "item-photo-file") {
-      window.handleNewPhotoFile(el);
+      handleNewPhotoFile(el);
     } else if (el.hasAttribute("data-edit-file-id")) {
-      window.handleEditPhotoFile(el.getAttribute("data-edit-file-id"), el);
+      handleEditPhotoFile(el.getAttribute("data-edit-file-id"), el);
     }
   });
 
@@ -1175,9 +1244,9 @@
     var el = event.target;
     if (!el) return;
     if (el.id === "item-photo-url") {
-      window.updateNewPhotoPreview();
+      updateNewPhotoPreview();
     } else if (el.hasAttribute("data-edit-url-id")) {
-      window.updateEditPhotoUrl(el.getAttribute("data-edit-url-id"));
+      updateEditPhotoUrl(el.getAttribute("data-edit-url-id"));
     }
   });
 
