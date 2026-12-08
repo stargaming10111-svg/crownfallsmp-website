@@ -11,6 +11,7 @@
   var STORAGE_KEY = "crownfall_smp_3files_v8";
   var SESSION_KEY = "crownfall_smp_session_v8";
   var CLOUD_DOC_PATH = ["crownfall_smp", "main_state"];
+  var MAX_PHOTO_CHARS = 350000;
   var memoryStore = {};
 
   var defaultData = {
@@ -175,8 +176,17 @@
 
   function saveData() {
     var stateToSave = normalizeState(siteData);
+    var serialized = JSON.stringify(stateToSave);
+
+    if (serialized.length > 900000) {
+      alert(
+        "Total saved site data with photos is getting too large for a single Firestore document. Use an external image URL or remove/smaller photos."
+      );
+      return false;
+    }
+
     siteData = stateToSave;
-    storageSet(STORAGE_KEY, JSON.stringify(stateToSave));
+    storageSet(STORAGE_KEY, serialized);
 
     if (cloudEnabled && cloudDocRef && !suppressNextCloudSync) {
       cloudDocRef.set(stateToSave).catch(function (err) {
@@ -186,6 +196,7 @@
         );
       });
     }
+    return true;
   }
 
   function initCloudSync() {
@@ -253,6 +264,73 @@
     );
   }
 
+  function compressImageFile(file, callback) {
+    if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+      callback("", "Please choose a valid image file.");
+      return;
+    }
+
+    var reader = new FileReader();
+    reader.onerror = function () {
+      callback("", "Could not read that image file.");
+    };
+    reader.onload = function (e) {
+      var rawDataUrl = (e && e.target && e.target.result) || "";
+      if (!rawDataUrl) {
+        callback("", "Image file was empty.");
+        return;
+      }
+
+      var img = new Image();
+      img.onerror = function () {
+        callback("", "Unsupported or corrupted image file.");
+      };
+      img.onload = function () {
+        var maxSide = 900;
+        var width = img.naturalWidth || img.width || 1;
+        var height = img.naturalHeight || img.height || 1;
+
+        if (width > maxSide || height > maxSide) {
+          if (width >= height) {
+            height = Math.round((height * maxSide) / width);
+            width = maxSide;
+          } else {
+            width = Math.round((width * maxSide) / height);
+            height = maxSide;
+          }
+        }
+
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        var ctx = canvas.getContext("2d");
+        if (!ctx) {
+          callback("", "Browser canvas unavailable.");
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        var qualities = [0.78, 0.62, 0.45];
+        var compressed = "";
+        for (var q = 0; q < qualities.length; q++) {
+          compressed = canvas.toDataURL("image/jpeg", qualities[q]);
+          if (compressed.length <= MAX_PHOTO_CHARS) {
+            callback(compressed, "");
+            return;
+          }
+        }
+
+        callback(
+          "",
+          "That image is too large even after compression. Try a smaller image or paste an https:// image URL instead."
+        );
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function setAuthMessage(msg, type) {
     var el = document.getElementById("auth-message");
     if (!el) return;
@@ -288,7 +366,7 @@
     }
 
     siteData.serverIp = nextIp;
-    saveData();
+    if (!saveData()) return;
     syncServerIPDisplay();
 
     var feedback = document.getElementById("ip-save-feedback");
@@ -431,7 +509,7 @@
     });
 
     siteData.pendingRequests = pending;
-    saveData();
+    if (!saveData()) return;
 
     if (usernameInput) usernameInput.value = "";
     if (passwordInput) passwordInput.value = "";
@@ -722,6 +800,20 @@
     container.innerHTML = html;
   }
 
+  function buildEditPhotoPreviewHtml(currentPhoto, safeCat, safeId) {
+    if (!isSafePhotoUrl(currentPhoto)) return "";
+    return (
+      '<img src="' +
+      escapeAttr(currentPhoto) +
+      '" alt="Edit preview" class="photo-preview-img" />' +
+      '<button type="button" class="btn-secondary btn-sm" data-action="clear-edit-photo" data-category="' +
+      safeCat +
+      '" data-id="' +
+      safeId +
+      '">Remove Photo</button>'
+    );
+  }
+
   function renderAdminList() {
     var container = document.getElementById("admin-items-list");
     if (!container) return;
@@ -798,6 +890,8 @@
               escapeAttr(currentUrlInput) +
               '" placeholder="https://example.com/screenshot.png" data-edit-url-id="' +
               safeId +
+              '" data-edit-category="' +
+              safeCat +
               '" />';
 
             html += "<label>Or Upload Photo File (optional)</label>";
@@ -806,22 +900,18 @@
               safeId +
               '" accept="image/*" data-edit-file-id="' +
               safeId +
+              '" data-edit-category="' +
+              safeCat +
               '" />';
 
-            if (isSafePhotoUrl(currentPhoto)) {
-              html += '<div class="photo-preview-wrap">';
-              html +=
-                '<img src="' +
-                escapeAttr(currentPhoto) +
-                '" alt="Edit preview" class="photo-preview-img" />';
-              html +=
-                '<button type="button" class="btn-secondary btn-sm" data-action="clear-edit-photo" data-category="' +
-                safeCat +
-                '" data-id="' +
-                safeId +
-                '">Remove Photo</button>';
-              html += "</div>";
-            }
+            html +=
+              '<div id="edit-photo-preview-wrap-' +
+              safeId +
+              '" class="photo-preview-wrap" style="display:' +
+              (isSafePhotoUrl(currentPhoto) ? "flex" : "none") +
+              ';">' +
+              buildEditPhotoPreviewHtml(currentPhoto, safeCat, safeId) +
+              "</div>";
           }
 
           html += "<label>Description / Details</label>";
@@ -869,7 +959,7 @@
     if (!actor || !actor.isAdmin) return;
 
     siteData.registrationOpen = siteData.registrationOpen === false ? true : false;
-    saveData();
+    if (!saveData()) return;
     syncRegistrationUI();
   }
 
@@ -885,7 +975,7 @@
       }
     }
 
-    saveData();
+    if (!saveData()) return;
     renderAdminUsers();
   }
 
@@ -929,7 +1019,7 @@
       });
     }
 
-    saveData();
+    if (!saveData()) return;
     renderAdminUsers();
     renderAdminRequests();
   }
@@ -941,7 +1031,7 @@
     siteData.pendingRequests = (siteData.pendingRequests || []).filter(function (req) {
       return req.id !== requestId;
     });
-    saveData();
+    if (!saveData()) return;
     renderAdminRequests();
   }
 
@@ -961,7 +1051,7 @@
       }
     }
 
-    saveData();
+    if (!saveData()) return;
     renderAdminUsers();
   }
 
@@ -976,7 +1066,7 @@
     siteData.users = (siteData.users || []).filter(function (u) {
       return u.id !== userId;
     });
-    saveData();
+    if (!saveData()) return;
     renderAdminUsers();
   }
 
@@ -1065,14 +1155,18 @@
 
   function handleNewPhotoFile(input) {
     if (!input || !input.files || !input.files[0]) return;
-    var reader = new FileReader();
-    reader.onload = function (e) {
-      newItemPhotoData = (e && e.target && e.target.result) || "";
+    var file = input.files[0];
+    compressImageFile(file, function (compressedDataUrl, errorMsg) {
+      if (errorMsg) {
+        alert(errorMsg);
+        input.value = "";
+        return;
+      }
+      newItemPhotoData = compressedDataUrl;
       var urlInput = document.getElementById("item-photo-url");
       if (urlInput) urlInput.value = "";
       syncNewPhotoPreview();
-    };
-    reader.readAsDataURL(input.files[0]);
+    });
   }
 
   function publishItem() {
@@ -1105,7 +1199,10 @@
 
     siteData[category] = siteData[category] || [];
     siteData[category].unshift(newItem);
-    saveData();
+    if (!saveData()) {
+      siteData[category].shift();
+      return;
+    }
 
     if (titleInput) titleInput.value = "";
     if (metaInput) metaInput.value = "";
@@ -1134,33 +1231,53 @@
     renderAdminList();
   }
 
+  function syncEditPhotoPreviewInPlace(id, category) {
+    var wrap = document.getElementById("edit-photo-preview-wrap-" + id);
+    if (!wrap) return;
+    if (isSafePhotoUrl(editItemPhotoData)) {
+      wrap.innerHTML = buildEditPhotoPreviewHtml(
+        editItemPhotoData,
+        escapeAttr(category || "home"),
+        escapeAttr(id)
+      );
+      wrap.style.display = "flex";
+    } else {
+      wrap.innerHTML = "";
+      wrap.style.display = "none";
+    }
+  }
+
   function clearEditPhoto(category, id) {
     editItemPhotoData = "";
     var urlInput = document.getElementById("edit-photo-url-" + id);
     var fileInput = document.getElementById("edit-photo-file-" + id);
     if (urlInput) urlInput.value = "";
     if (fileInput) fileInput.value = "";
-    renderAdminList();
+    syncEditPhotoPreviewInPlace(id, category);
   }
 
-  function handleEditPhotoUrl(id) {
+  function handleEditPhotoUrl(id, category) {
     var urlInput = document.getElementById("edit-photo-url-" + id);
     var fileInput = document.getElementById("edit-photo-file-" + id);
     if (fileInput) fileInput.value = "";
     editItemPhotoData = urlInput ? urlInput.value.trim() : "";
-    renderAdminList();
+    syncEditPhotoPreviewInPlace(id, category);
   }
 
-  function handleEditPhotoFile(id, input) {
+  function handleEditPhotoFile(id, category, input) {
     if (!input || !input.files || !input.files[0]) return;
-    var reader = new FileReader();
-    reader.onload = function (e) {
-      editItemPhotoData = (e && e.target && e.target.result) || "";
+    var file = input.files[0];
+    compressImageFile(file, function (compressedDataUrl, errorMsg) {
+      if (errorMsg) {
+        alert(errorMsg);
+        input.value = "";
+        return;
+      }
+      editItemPhotoData = compressedDataUrl;
       var urlInput = document.getElementById("edit-photo-url-" + id);
       if (urlInput) urlInput.value = "";
-      renderAdminList();
-    };
-    reader.readAsDataURL(input.files[0]);
+      syncEditPhotoPreviewInPlace(id, category);
+    });
   }
 
   function saveEditItem(category, id) {
@@ -1181,8 +1298,17 @@
     }
 
     var items = siteData[category] || [];
+    var previousItem = null;
+    var itemIndex = -1;
     for (var i = 0; i < items.length; i++) {
       if (items[i].id === id) {
+        itemIndex = i;
+        previousItem = {
+          title: items[i].title,
+          meta: items[i].meta,
+          body: items[i].body,
+          photo: items[i].photo
+        };
         items[i].title = nextTitle;
         items[i].meta = category === "rules" ? "" : nextMeta;
         items[i].body = nextBody;
@@ -1192,9 +1318,18 @@
       }
     }
 
+    if (!saveData()) {
+      if (itemIndex !== -1 && previousItem) {
+        items[itemIndex].title = previousItem.title;
+        items[itemIndex].meta = previousItem.meta;
+        items[itemIndex].body = previousItem.body;
+        items[itemIndex].photo = previousItem.photo;
+      }
+      return;
+    }
+
     editingItemId = null;
     editItemPhotoData = "";
-    saveData();
     renderAll();
   }
 
@@ -1210,7 +1345,7 @@
       editingItemId = null;
       editItemPhotoData = "";
     }
-    saveData();
+    if (!saveData()) return;
     renderAll();
   }
 
@@ -1315,14 +1450,16 @@
     document.addEventListener("input", function (e) {
       var urlId = e.target && e.target.getAttribute("data-edit-url-id");
       if (urlId) {
-        handleEditPhotoUrl(urlId);
+        var urlCategory = e.target.getAttribute("data-edit-category") || "home";
+        handleEditPhotoUrl(urlId, urlCategory);
       }
     });
 
     document.addEventListener("change", function (e) {
       var fileId = e.target && e.target.getAttribute("data-edit-file-id");
       if (fileId) {
-        handleEditPhotoFile(fileId, e.target);
+        var fileCategory = e.target.getAttribute("data-edit-category") || "home";
+        handleEditPhotoFile(fileId, fileCategory, e.target);
       }
     });
   }
