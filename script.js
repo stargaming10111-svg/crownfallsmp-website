@@ -188,6 +188,42 @@
     }
   }
 
+  function initCloudSync() {
+    if (!hasFirebaseConfig()) return;
+
+    try {
+      if (!window.firebase.apps || window.firebase.apps.length === 0) {
+        window.firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      firestoreDb = window.firebase.firestore();
+      cloudDocRef = firestoreDb.collection(CLOUD_DOC_PATH[0]).doc(CLOUD_DOC_PATH[1]);
+      cloudEnabled = true;
+
+      cloudDocRef.onSnapshot(
+        function (docSnap) {
+          if (!docSnap.exists) {
+            cloudDocRef.set(normalizeState(siteData)).catch(function () {});
+            return;
+          }
+
+          suppressNextCloudSync = true;
+          siteData = normalizeState(docSnap.data());
+          storageSet(STORAGE_KEY, JSON.stringify(siteData));
+          syncAuthView();
+          renderAll();
+          setTimeout(function () {
+            suppressNextCloudSync = false;
+          }, 50);
+        },
+        function (err) {
+          console.error("Firestore listener error:", err);
+        }
+      );
+    } catch (e) {
+      console.error("Firebase init error:", e);
+    }
+  }
+
   function getCurrentUser() {
     if (!currentUserId) return null;
     var users = siteData.users || [];
@@ -1043,64 +1079,52 @@
     var user = getCurrentUser();
     if (!user || !user.isAdmin) return;
 
-    var catEl = document.getElementById("item-category");
-    var titleEl = document.getElementById("item-title");
-    var metaEl = document.getElementById("item-meta");
-    var bodyEl = document.getElementById("item-body");
+    var catSelect = document.getElementById("item-category");
+    var titleInput = document.getElementById("item-title");
+    var metaInput = document.getElementById("item-meta");
+    var bodyInput = document.getElementById("item-body");
 
-    var cat = catEl ? catEl.value : "home";
-    var title = titleEl ? titleEl.value.trim() : "";
-    var meta = metaEl ? metaEl.value.trim() : "";
-    var body = bodyEl ? bodyEl.value.trim() : "";
+    var category = catSelect ? catSelect.value : "home";
+    var title = titleInput ? titleInput.value.trim() : "";
+    var meta = metaInput ? metaInput.value.trim() : "";
+    var body = bodyInput ? bodyInput.value.trim() : "";
+    var photo = category === "rules" ? "" : isSafePhotoUrl(newItemPhotoData) ? newItemPhotoData : "";
 
     if (!title || !body) {
-      alert("Please fill in both the Title and Description.");
+      alert("Please fill in both Title and Description.");
       return;
     }
 
     var newItem = {
-      id: cat + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+      id: category + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
       title: title,
-      meta: cat === "rules" ? "" : meta,
-      photo: cat === "rules" ? "" : newItemPhotoData,
+      meta: category === "rules" ? "" : meta,
+      photo: photo,
       body: body
     };
 
-    if (cat === "rules") {
-      siteData.rules.push(newItem);
-    } else {
-      siteData[cat].unshift(newItem);
-    }
-
+    siteData[category] = siteData[category] || [];
+    siteData[category].unshift(newItem);
     saveData();
-    renderAll();
 
-    if (titleEl) titleEl.value = "";
-    if (metaEl) metaEl.value = "";
-    if (bodyEl) bodyEl.value = "";
+    if (titleInput) titleInput.value = "";
+    if (metaInput) metaInput.value = "";
+    if (bodyInput) bodyInput.value = "";
     clearNewPhoto();
 
-    var feedback = document.getElementById("publish-feedback");
-    if (feedback) {
-      feedback.style.display = "inline";
-      setTimeout(function () {
-        feedback.style.display = "none";
-      }, 2000);
-    }
-  }
-
-  function findItem(category, id) {
-    var list = siteData[category] || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) return list[i];
-    }
-    return null;
+    renderAll();
+    switchTab(category === "rules" ? "rules" : category);
   }
 
   function startEditItem(category, id) {
-    var item = findItem(category, id);
-    editingItemId = id;
-    editItemPhotoData = item ? item.photo || "" : "";
+    var items = siteData[category] || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) {
+        editingItemId = id;
+        editItemPhotoData = isSafePhotoUrl(items[i].photo) ? items[i].photo : "";
+        break;
+      }
+    }
     renderAdminList();
   }
 
@@ -1110,11 +1134,21 @@
     renderAdminList();
   }
 
-  function updateEditPhotoUrl(id) {
+  function clearEditPhoto(category, id) {
+    editItemPhotoData = "";
+    var urlInput = document.getElementById("edit-photo-url-" + id);
+    var fileInput = document.getElementById("edit-photo-file-" + id);
+    if (urlInput) urlInput.value = "";
+    if (fileInput) fileInput.value = "";
+    renderAdminList();
+  }
+
+  function handleEditPhotoUrl(id) {
     var urlInput = document.getElementById("edit-photo-url-" + id);
     var fileInput = document.getElementById("edit-photo-file-" + id);
     if (fileInput) fileInput.value = "";
     editItemPhotoData = urlInput ? urlInput.value.trim() : "";
+    renderAdminList();
   }
 
   function handleEditPhotoFile(id, input) {
@@ -1122,42 +1156,38 @@
     var reader = new FileReader();
     reader.onload = function (e) {
       editItemPhotoData = (e && e.target && e.target.result) || "";
+      var urlInput = document.getElementById("edit-photo-url-" + id);
+      if (urlInput) urlInput.value = "";
       renderAdminList();
     };
     reader.readAsDataURL(input.files[0]);
   }
 
-  function clearEditPhoto() {
-    editItemPhotoData = "";
-    renderAdminList();
-  }
+  function saveEditItem(category, id) {
+    var actor = getCurrentUser();
+    if (!actor || !actor.isAdmin) return;
 
-  function saveEditedItem(category, id) {
-    var user = getCurrentUser();
-    if (!user || !user.isAdmin) return;
+    var titleEl = document.getElementById("edit-title-" + id);
+    var metaEl = document.getElementById("edit-meta-" + id);
+    var bodyEl = document.getElementById("edit-body-" + id);
 
-    var titleInput = document.getElementById("edit-title-" + id);
-    var bodyInput = document.getElementById("edit-body-" + id);
-    var metaInput = document.getElementById("edit-meta-" + id);
+    var nextTitle = titleEl ? titleEl.value.trim() : "";
+    var nextMeta = metaEl ? metaEl.value.trim() : "";
+    var nextBody = bodyEl ? bodyEl.value.trim() : "";
 
-    if (!titleInput || !bodyInput) return;
-
-    var newTitle = titleInput.value.trim();
-    var newBody = bodyInput.value.trim();
-    var newMeta = metaInput ? metaInput.value.trim() : "";
-
-    if (!newTitle || !newBody) {
+    if (!nextTitle || !nextBody) {
       alert("Title and Description cannot be empty.");
       return;
     }
 
-    var list = siteData[category] || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) {
-        list[i].title = newTitle;
-        list[i].body = newBody;
-        list[i].meta = category === "rules" ? "" : newMeta;
-        list[i].photo = category === "rules" ? "" : editItemPhotoData;
+    var items = siteData[category] || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) {
+        items[i].title = nextTitle;
+        items[i].meta = category === "rules" ? "" : nextMeta;
+        items[i].body = nextBody;
+        items[i].photo =
+          category === "rules" ? "" : isSafePhotoUrl(editItemPhotoData) ? editItemPhotoData : "";
         break;
       }
     }
@@ -1169,168 +1199,135 @@
   }
 
   function deleteItem(category, id) {
-    var user = getCurrentUser();
-    if (!user || !user.isAdmin) return;
+    var actor = getCurrentUser();
+    if (!actor || !actor.isAdmin) return;
+    if (!confirm("Delete this item?")) return;
 
+    siteData[category] = (siteData[category] || []).filter(function (item) {
+      return item.id !== id;
+    });
     if (editingItemId === id) {
       editingItemId = null;
       editItemPhotoData = "";
     }
-    siteData[category] = (siteData[category] || []).filter(function (item) {
-      return item.id !== id;
-    });
     saveData();
     renderAll();
   }
 
-  function resetDefaults() {
-    var user = getCurrentUser();
-    if (!user || !user.isAdmin) return;
+  function bindEvents() {
+    var btnLogin = document.getElementById("btn-mode-login");
+    var btnRegister = document.getElementById("btn-mode-register");
+    var btnSubmitLogin = document.getElementById("btn-submit-login");
+    var btnSubmitRegister = document.getElementById("btn-submit-register");
+    var btnLogout = document.getElementById("btn-logout");
+    var btnCopyIp = document.getElementById("copy-ip-btn");
+    var btnSaveIp = document.getElementById("btn-save-ip");
+    var btnToggleReg = document.getElementById("btn-toggle-registration");
+    var itemCategory = document.getElementById("item-category");
+    var itemPhotoUrl = document.getElementById("item-photo-url");
+    var itemPhotoFile = document.getElementById("item-photo-file");
+    var btnClearNewPhoto = document.getElementById("btn-clear-new-photo");
+    var btnPublish = document.getElementById("btn-publish");
 
-    if (
-      confirm(
-        "Reset Home, Rules, Events, Updates, server IP, registration status, requests, and default accounts?"
-      )
-    ) {
-      editingItemId = null;
-      editItemPhotoData = "";
-      siteData = cloneDefaults();
-      saveData();
-      if (!getCurrentUser()) {
-        currentUserId = null;
-        storageRemove(SESSION_KEY);
-      }
-      syncAuthView();
-      renderAll();
+    if (btnLogin) {
+      btnLogin.addEventListener("click", function () {
+        switchAuthMode("login");
+      });
     }
-  }
-
-  function initCloudSync() {
-    if (!hasFirebaseConfig()) {
-      return;
+    if (btnRegister) {
+      btnRegister.addEventListener("click", function () {
+        switchAuthMode("register");
+      });
     }
+    if (btnSubmitLogin) btnSubmitLogin.addEventListener("click", loginUser);
+    if (btnSubmitRegister) btnSubmitRegister.addEventListener("click", registerUser);
+    if (btnLogout) btnLogout.addEventListener("click", logoutUser);
+    if (btnCopyIp) btnCopyIp.addEventListener("click", copyServerIP);
+    if (btnSaveIp) btnSaveIp.addEventListener("click", saveServerIP);
+    if (btnToggleReg) btnToggleReg.addEventListener("click", toggleRegistration);
+    if (itemCategory) itemCategory.addEventListener("change", toggleCategoryFields);
+    if (itemPhotoUrl) itemPhotoUrl.addEventListener("input", updateNewPhotoPreview);
+    if (itemPhotoFile) {
+      itemPhotoFile.addEventListener("change", function () {
+        handleNewPhotoFile(this);
+      });
+    }
+    if (btnClearNewPhoto) btnClearNewPhoto.addEventListener("click", clearNewPhoto);
+    if (btnPublish) btnPublish.addEventListener("click", publishItem);
 
-    try {
-      var app = window.firebase.apps.length
-        ? window.firebase.app()
-        : window.firebase.initializeApp(FIREBASE_CONFIG);
-      firestoreDb = app.firestore();
-      cloudDocRef = firestoreDb.collection(CLOUD_DOC_PATH[0]).doc(CLOUD_DOC_PATH[1]);
-      cloudEnabled = true;
-
-      cloudDocRef.onSnapshot(
-        function (docSnap) {
-          if (!docSnap.exists) {
-            cloudDocRef.set(normalizeState(siteData)).catch(function () {});
-            return;
-          }
-          var remoteData = normalizeState(docSnap.data());
-          suppressNextCloudSync = true;
-          siteData = remoteData;
-          storageSet(STORAGE_KEY, JSON.stringify(remoteData));
-          suppressNextCloudSync = false;
-
-          if (currentUserId && !getCurrentUser()) {
-            currentUserId = null;
-            storageRemove(SESSION_KEY);
-          }
-
-          syncAuthView();
-          renderAll();
-        },
-        function (err) {
-          setAuthMessage(
-            "Sync error: " + (err && err.message ? err.message : "check database permissions"),
-            "error"
-          );
+    var tabs = ["home", "rules", "events", "updates", "admin"];
+    for (var i = 0; i < tabs.length; i++) {
+      (function (t) {
+        var el = document.getElementById("btn-tab-" + t);
+        if (el) {
+          el.addEventListener("click", function () {
+            switchTab(t);
+          });
         }
-      );
-    } catch (e) {}
+      })(tabs[i]);
+    }
+
+    var subtabs = ["users", "requests", "add", "manage"];
+    for (var j = 0; j < subtabs.length; j++) {
+      (function (st) {
+        var el = document.getElementById("btn-admin-" + st);
+        if (el) {
+          el.addEventListener("click", function () {
+            switchAdminSubtab(st);
+          });
+        }
+      })(subtabs[j]);
+    }
+
+    document.addEventListener("click", function (e) {
+      var target = e.target ? e.target.closest("[data-action]") : null;
+      if (!target) return;
+
+      var action = target.getAttribute("data-action");
+      var userId = target.getAttribute("data-user-id");
+      var requestId = target.getAttribute("data-request-id");
+      var category = target.getAttribute("data-category");
+      var id = target.getAttribute("data-id");
+
+      if (action === "toggle-plays" && userId) {
+        toggleUserPlays(userId);
+      } else if (action === "toggle-admin" && userId) {
+        toggleUserAdmin(userId);
+      } else if (action === "delete-user" && userId) {
+        deleteUserAccount(userId, target.getAttribute("data-username"));
+      } else if (action === "accept-request" && requestId) {
+        acceptAccountRequest(requestId);
+      } else if (action === "decline-request" && requestId) {
+        declineAccountRequest(requestId);
+      } else if (action === "edit-item" && category && id) {
+        startEditItem(category, id);
+      } else if (action === "delete-item" && category && id) {
+        deleteItem(category, id);
+      } else if (action === "clear-edit-photo" && category && id) {
+        clearEditPhoto(category, id);
+      } else if (action === "save-edit-item" && category && id) {
+        saveEditItem(category, id);
+      } else if (action === "cancel-edit-item") {
+        cancelEditItem();
+      }
+    });
+
+    document.addEventListener("input", function (e) {
+      var urlId = e.target && e.target.getAttribute("data-edit-url-id");
+      if (urlId) {
+        handleEditPhotoUrl(urlId);
+      }
+    });
+
+    document.addEventListener("change", function (e) {
+      var fileId = e.target && e.target.getAttribute("data-edit-file-id");
+      if (fileId) {
+        handleEditPhotoFile(fileId, e.target);
+      }
+    });
   }
 
-  document.addEventListener("submit", function (event) {
-    var form = event.target ? event.target.closest("[data-form]") : null;
-    if (!form) return;
-    event.preventDefault();
-
-    var formType = form.getAttribute("data-form");
-    if (formType === "login") {
-      loginUser();
-    } else if (formType === "register") {
-      registerUser();
-    } else if (formType === "publish") {
-      publishItem();
-    } else if (formType === "server-ip") {
-      saveServerIP();
-    }
-  });
-
-  document.addEventListener("click", function (event) {
-    var target = event.target ? event.target.closest("[data-action]") : null;
-    if (!target) return;
-
-    var action = target.getAttribute("data-action");
-    if (action === "auth-mode") {
-      switchAuthMode(target.getAttribute("data-mode"));
-    } else if (action === "tab") {
-      switchTab(target.getAttribute("data-tab"));
-    } else if (action === "admin-subtab") {
-      switchAdminSubtab(target.getAttribute("data-subtab"));
-    } else if (action === "toggle-registration") {
-      toggleRegistration();
-    } else if (action === "toggle-plays") {
-      toggleUserPlays(target.getAttribute("data-user-id"));
-    } else if (action === "accept-request") {
-      acceptAccountRequest(target.getAttribute("data-request-id"));
-    } else if (action === "decline-request") {
-      declineAccountRequest(target.getAttribute("data-request-id"));
-    } else if (action === "logout") {
-      logoutUser();
-    } else if (action === "copy-ip") {
-      copyServerIP();
-    } else if (action === "reset-defaults") {
-      resetDefaults();
-    } else if (action === "clear-new-photo") {
-      clearNewPhoto();
-    } else if (action === "toggle-admin") {
-      toggleUserAdmin(target.getAttribute("data-user-id"));
-    } else if (action === "delete-user") {
-      deleteUserAccount(target.getAttribute("data-user-id"), target.getAttribute("data-username"));
-    } else if (action === "edit-item") {
-      startEditItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
-    } else if (action === "delete-item") {
-      deleteItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
-    } else if (action === "clear-edit-photo") {
-      clearEditPhoto();
-    } else if (action === "save-edit-item") {
-      saveEditedItem(target.getAttribute("data-category"), target.getAttribute("data-id"));
-    } else if (action === "cancel-edit-item") {
-      cancelEditItem();
-    }
-  });
-
-  document.addEventListener("change", function (event) {
-    var el = event.target;
-    if (!el) return;
-    if (el.id === "item-category") {
-      toggleCategoryFields();
-    } else if (el.id === "item-photo-file") {
-      handleNewPhotoFile(el);
-    } else if (el.hasAttribute("data-edit-file-id")) {
-      handleEditPhotoFile(el.getAttribute("data-edit-file-id"), el);
-    }
-  });
-
-  document.addEventListener("input", function (event) {
-    var el = event.target;
-    if (!el) return;
-    if (el.id === "item-photo-url") {
-      updateNewPhotoPreview();
-    } else if (el.hasAttribute("data-edit-url-id")) {
-      updateEditPhotoUrl(el.getAttribute("data-edit-url-id"));
-    }
-  });
-
+  bindEvents();
   syncAuthView();
   renderAll();
   initCloudSync();
