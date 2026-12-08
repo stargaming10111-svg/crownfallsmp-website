@@ -7,244 +7,210 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <div class="bg-grid"></div>
-
-  <!-- AUTH GATE -->
   <div id="auth-gate" class="auth-gate">
     <div class="auth-card">
-      <div class="brand auth-brand">
-        <span class="crown-icon">👑</span>
-        <span>Crownfall SMP</span>
-      </div>
-      <p class="auth-subtitle">Sign in or request an account to enter the realm.</p>
-
-      <div class="auth-mode-toggle">
-        <button type="button" id="btn-mode-login" class="auth-mode-btn active" data-action="auth-mode" data-mode="login">Log In</button>
-        <button type="button" id="btn-mode-register" class="auth-mode-btn" data-action="auth-mode" data-mode="register">Create Account</button>
+      <div class="brand-header">
+        <span class="brand-tag">MINECRAFT SMP</span>
+        <h1>Crownfall SMP</h1>
+        <p>Sign in or request an account to join the community hub.</p>
       </div>
 
-      <form id="login-form-box" class="auth-form" data-form="login">
+      <div class="auth-mode-switch">
+        <button type="button" id="btn-mode-login" class="mode-btn active">Log In</button>
+        <button type="button" id="btn-mode-register" class="mode-btn">Create Account</button>
+      </div>
+
+      <div id="auth-message" class="auth-feedback" style="display: none;"></div>
+
+      <div id="login-form-box" class="auth-form-grid">
         <label for="login-username">Username</label>
-        <input type="text" id="login-username" placeholder="Enter your username..." autocomplete="username" />
+        <input type="text" id="login-username" placeholder="Enter your username" autocomplete="username" />
 
         <label for="login-password">Password</label>
-        <input type="password" id="login-password" placeholder="Enter your password..." autocomplete="current-password" />
+        <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" />
 
-        <button type="submit" id="btn-login-submit" class="btn-primary auth-submit">Log In</button>
-      </form>
-
-      <div id="register-form-box" class="auth-form" style="display: none;">
-        <form id="register-form-fields" class="auth-form" data-form="register">
-          <label for="register-username">Choose Username</label>
-          <input type="text" id="register-username" placeholder="e.g., SteveBuilder" autocomplete="username" />
-
-          <label for="register-password">Choose Password</label>
-          <input type="password" id="register-password" placeholder="At least 4 characters..." autocomplete="new-password" />
-
-          <button type="submit" id="btn-register-submit" class="btn-primary auth-submit">Request Account</button>
-        </form>
-
-        <div id="registration-closed-box" class="registration-closed-notice" style="display: none;">
-          <strong>Account Registration Closed</strong>
-          <p>New account signups are currently closed by an administrator. Please log in with an existing account.</p>
-        </div>
+        <button type="button" id="btn-submit-login" class="btn-primary">Log In</button>
       </div>
 
-      <p id="auth-message" class="auth-feedback" style="display: none;"></p>
+      <div id="register-form-box" style="display: none;">
+        <div id="register-form-fields" class="auth-form-grid">
+          <label for="register-username">Choose Username</label>
+          <input type="text" id="register-username" placeholder="Min. 2 characters" autocomplete="username" />
+
+          <label for="register-password">Choose Password</label>
+          <input type="password" id="register-password" placeholder="Min. 4 characters" autocomplete="new-password" />
+
+          <button type="button" id="btn-submit-register" class="btn-primary">Request Account</button>
+        </div>
+
+        <div id="registration-closed-box" class="closed-notice" style="display: none;">
+          Account registration is currently closed by the server admins.
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- MAIN WEBSITE -->
-  <div id="app-shell" style="display: none;">
-    <header class="site-header">
-      <div class="brand">
-        <span class="crown-icon">👑</span>
-        <span>Crownfall SMP</span>
-      </div>
+  <div id="app-shell" class="app-shell" style="display: none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-inline">
+          <span class="brand-dot"></span>
+          <strong>Crownfall SMP</strong>
+        </div>
 
-      <nav class="tabs" aria-label="Main navigation">
-        <button type="button" class="tab-btn active" id="btn-tab-home" data-action="tab" data-tab="home">Home</button>
-        <button type="button" class="tab-btn" id="btn-tab-rules" data-action="tab" data-tab="rules">Rules</button>
-        <button type="button" class="tab-btn" id="btn-tab-events" data-action="tab" data-tab="events">Events</button>
-        <button type="button" class="tab-btn" id="btn-tab-updates" data-action="tab" data-tab="updates">Updates</button>
-        <button type="button" class="tab-btn admin-tab-btn" id="btn-tab-admin" data-action="tab" data-tab="admin">Admin</button>
-      </nav>
+        <nav class="nav-tabs" aria-label="Primary Navigation">
+          <button type="button" id="btn-tab-home" class="nav-tab active">Home</button>
+          <button type="button" id="btn-tab-rules" class="nav-tab">Rules</button>
+          <button type="button" id="btn-tab-events" class="nav-tab">Events</button>
+          <button type="button" id="btn-tab-updates" class="nav-tab">Updates</button>
+          <button type="button" id="btn-tab-admin" class="nav-tab">Admin</button>
+        </nav>
 
-      <div class="user-session-bar">
-        <span class="user-pill">
-          <span id="current-user-name"></span>
-          <span id="current-user-badge" class="role-badge" style="display: none;">ADMIN</span>
-        </span>
-        <button type="button" id="btn-logout" class="btn-secondary btn-sm" data-action="logout">Log Out</button>
+        <div class="session-box">
+          <span id="current-user-name" class="session-user"></span>
+          <span id="current-user-badge" class="role-badge" style="display: none;"></span>
+          <button type="button" id="btn-logout" class="btn-secondary btn-sm">Log Out</button>
+        </div>
       </div>
     </header>
 
-    <main class="container">
-      <!-- HOME TAB -->
+    <main class="main-container">
       <section id="panel-home" class="tab-panel active">
         <div class="hero-banner">
-          <span class="badge">Season Live</span>
-          <h1>Welcome to Crownfall SMP</h1>
-          <p>Forge alliances, build kingdoms, and shape the realm. Check the rules before jumping in and stay tuned for upcoming server events.</p>
-          <div class="server-ip-box">
-            <span>Server IP: <strong id="server-ip">play.crownfallsmp.net</strong></span>
-            <button type="button" id="copy-ip-btn" class="btn-secondary" data-action="copy-ip">Copy IP</button>
+          <div>
+            <span class="hero-kicker">SEASON 1 LIVE</span>
+            <h2>Welcome to Crownfall SMP</h2>
+            <p>Towns, custom bosses, balanced economy, and community sieges.</p>
+          </div>
+          <div class="ip-box">
+            <span class="ip-label">Server IP</span>
+            <div class="ip-row">
+              <code id="server-ip">play.crownfallsmp.net</code>
+              <button type="button" id="copy-ip-btn" class="btn-primary btn-sm">Copy IP</button>
+            </div>
           </div>
         </div>
 
-        <h2 class="section-subtitle">Featured Announcements</h2>
+        <h3 class="section-heading">Announcements</h3>
         <div id="home-list" class="card-grid"></div>
       </section>
 
-      <!-- RULES TAB -->
       <section id="panel-rules" class="tab-panel">
-        <h1>Server Rules &amp; Guidelines</h1>
-        <p class="section-desc">Follow these rules to keep Crownfall SMP fair and fun for everyone.</p>
-        <ol id="rules-list" class="rules-list"></ol>
+        <h2 class="section-heading">Server Rules</h2>
+        <ul id="rules-list" class="rules-list"></ul>
       </section>
 
-      <!-- EVENTS TAB -->
       <section id="panel-events" class="tab-panel">
-        <h1>Upcoming Events</h1>
-        <p class="section-desc">Join community tournaments, boss raids, and seasonal festivities.</p>
+        <h2 class="section-heading">Upcoming Events</h2>
         <div id="events-list" class="card-grid"></div>
       </section>
 
-      <!-- UPDATES TAB -->
       <section id="panel-updates" class="tab-panel">
-        <h1>Server Updates &amp; Changelogs</h1>
-        <p class="section-desc">Latest patches, plugin additions, and world changes.</p>
+        <h2 class="section-heading">Patch Notes &amp; Updates</h2>
         <div id="updates-list" class="card-grid"></div>
       </section>
 
-      <!-- ADMIN TAB -->
       <section id="panel-admin" class="tab-panel">
-        <div id="admin-no-access">
-          <h1>Admin Control Panel</h1>
-          <p class="section-desc">Your account (<strong id="no-access-username"></strong>) does not currently have Admin Panel access. Ask an existing admin to grant you access from their Users tab.</p>
+        <div id="admin-no-access" class="notice-card" style="display: none;">
+          <h2>Admin Access Required</h2>
+          <p>Signed in as <strong id="no-access-username"></strong>. Only administrators can open the control panel.</p>
         </div>
 
         <div id="admin-dashboard" style="display: none;">
-          <div class="admin-header-row">
-            <div>
-              <h1>Admin Control Panel</h1>
-              <p class="section-desc">Manage users, review account requests, publish content, and update server settings.</p>
+          <div class="admin-header-bar">
+            <h2>Admin Control Panel</h2>
+            <div class="admin-stats">
+              <span>Accounts: <strong id="admin-user-counter">0</strong></span>
+              <span>Pending Requests: <strong id="pending-requests-count">0</strong></span>
             </div>
           </div>
 
-          <nav class="admin-subtabs" aria-label="Admin sections">
-            <button type="button" class="admin-subtab-btn active" id="btn-admin-users" data-action="admin-subtab" data-subtab="users">Users</button>
-            <button type="button" class="admin-subtab-btn" id="btn-admin-requests" data-action="admin-subtab" data-subtab="requests">
-              Requests <span id="pending-requests-count" class="subtab-counter">0</span>
-            </button>
-            <button type="button" class="admin-subtab-btn" id="btn-admin-add" data-action="admin-subtab" data-subtab="add">Add Content</button>
-            <button type="button" class="admin-subtab-btn" id="btn-admin-manage" data-action="admin-subtab" data-subtab="manage">Manage Items</button>
-          </nav>
-
-          <!-- ADMIN SUBTAB 1: USERS -->
-          <div id="admin-subpanel-users" class="admin-subpanel active card">
-            <div class="admin-subpanel-header">
-              <div>
-                <div class="users-title-row">
-                  <h2>Registered Accounts &amp; Admin Access</h2>
-                  <span class="user-count-pill">Total Users: <strong id="admin-user-counter">0</strong></span>
-                </div>
-                <p class="section-desc" style="margin-bottom: 0;">Toggle Plays status, manage admin roles or accounts, and open or close new registrations.</p>
-              </div>
-              <div class="registration-toggle-wrap">
-                <span class="reg-status-label">Registration:</span>
-                <span id="registration-status-pill" class="reg-status-pill open">OPEN</span>
-                <button type="button" id="btn-toggle-registration" class="btn-secondary btn-sm" data-action="toggle-registration">Close Registration</button>
-              </div>
-            </div>
-            <div id="admin-users-list" class="admin-items-list" style="margin-top: 1.1rem;"></div>
+          <div class="admin-subtabs">
+            <button type="button" id="btn-admin-users" class="subtab-btn active">Users</button>
+            <button type="button" id="btn-admin-requests" class="subtab-btn">Requests</button>
+            <button type="button" id="btn-admin-add" class="subtab-btn">Add Post</button>
+            <button type="button" id="btn-admin-manage" class="subtab-btn">Manage &amp; Settings</button>
           </div>
 
-          <!-- ADMIN SUBTAB 2: ACCOUNT REQUESTS -->
-          <div id="admin-subpanel-requests" class="admin-subpanel card" style="display: none;">
-            <div class="admin-subpanel-header">
-              <div>
-                <h2>Account Creation Requests</h2>
-                <p class="section-desc" style="margin-bottom: 0;">Review pending account requests and accept or decline them.</p>
-              </div>
-            </div>
-            <div id="admin-requests-list" class="admin-items-list" style="margin-top: 1.1rem;"></div>
+          <div id="admin-subpanel-users" class="admin-subpanel active">
+            <div id="admin-users-list" class="stack-list"></div>
           </div>
 
-          <!-- ADMIN SUBTAB 3: ADD CONTENT -->
-          <div id="admin-subpanel-add" class="admin-subpanel card" style="display: none;">
-            <form class="admin-form" data-form="publish">
-              <h2>Add New Content</h2>
+          <div id="admin-subpanel-requests" class="admin-subpanel" style="display: none;">
+            <div id="admin-requests-list" class="stack-list"></div>
+          </div>
 
-              <label for="item-category">Target Tab</label>
+          <div id="admin-subpanel-add" class="admin-subpanel" style="display: none;">
+            <div class="panel-card form-stack">
+              <label for="item-category">Category</label>
               <select id="item-category">
-                <option value="home">Home (Featured Announcement)</option>
-                <option value="rules">Rules</option>
-                <option value="events">Events</option>
-                <option value="updates">Updates</option>
+                <option value="home">Home Announcement</option>
+                <option value="rules">Rule</option>
+                <option value="events">Event</option>
+                <option value="updates">Update</option>
               </select>
 
               <label for="item-title">Title / Rule Heading</label>
-              <input type="text" id="item-title" placeholder="e.g., Nether Dragon Raid or No Griefing" />
+              <input type="text" id="item-title" placeholder="Enter title" />
 
               <div id="meta-field-group">
-                <label for="item-meta">Date / Version Tag</label>
-                <input type="text" id="item-meta" placeholder="e.g., Saturday at 7:00 PM EST or v1.4" />
+                <label for="item-meta">Tag / Date / Version (optional)</label>
+                <input type="text" id="item-meta" placeholder="e.g., Featured, Friday 8 PM EST, v1.2" />
               </div>
 
-              <div id="photo-field-group">
-                <label for="item-photo-url">Photo URL (optional)</label>
-                <input type="text" id="item-photo-url" placeholder="https://example.com/screenshot.png" />
-
-                <label for="item-photo-file">Or Upload Photo File (optional)</label>
-                <input type="file" id="item-photo-file" accept="image/*" />
-
-                <div id="new-photo-preview-wrap" class="photo-preview-wrap" style="display: none;">
-                  <img id="new-photo-preview" class="photo-preview-img" alt="Selected preview" />
-                  <button type="button" id="btn-clear-new-photo" class="btn-secondary btn-sm" data-action="clear-new-photo">Remove Photo</button>
+              <div id="photo-field-group" class="photo-grid">
+                <div>
+                  <label for="item-photo-url">Photo URL (optional)</label>
+                  <input type="text" id="item-photo-url" placeholder="https://example.com/image.png" />
+                </div>
+                <div>
+                  <label for="item-photo-file">Or Upload Image (optional)</label>
+                  <input type="file" id="item-photo-file" accept="image/*" />
                 </div>
               </div>
 
-              <label for="item-body">Description / Details</label>
-              <textarea id="item-body" rows="3" placeholder="Write the full details here..."></textarea>
-
-              <div class="publish-row">
-                <button type="submit" id="btn-publish-item" class="btn-primary">Publish to Website</button>
-                <span id="publish-feedback" class="success-text" style="display: none;">Published!</span>
+              <div id="new-photo-preview-wrap" class="photo-preview-wrap" style="display: none;">
+                <img id="new-photo-preview" src="" alt="Preview" class="photo-preview-img" />
+                <button type="button" id="btn-clear-new-photo" class="btn-secondary btn-sm">Remove Photo</button>
               </div>
-            </form>
+
+              <label for="item-body">Description / Details</label>
+              <textarea id="item-body" rows="4" placeholder="Write details here..."></textarea>
+
+              <div>
+                <button type="button" id="btn-publish" class="btn-primary">Publish Item</button>
+              </div>
+            </div>
           </div>
 
-          <!-- ADMIN SUBTAB 4: MANAGE EXISTING ITEMS -->
-          <div id="admin-subpanel-manage" class="admin-subpanel card" style="display: none;">
-            <div class="admin-subpanel-header">
-              <div>
-                <h2>Home Server IP &amp; Existing Items</h2>
-                <p class="section-desc" style="margin-bottom: 0;">Change the Home page Server IP or edit/delete items across tabs.</p>
-              </div>
-              <button type="button" id="btn-reset-defaults" class="btn-danger-outline btn-sm" data-action="reset-defaults">Reset Defaults</button>
-            </div>
+          <div id="admin-subpanel-manage" class="admin-subpanel" style="display: none;">
+            <div class="panel-card form-stack" style="margin-bottom: 1.25rem;">
+              <h3>Server &amp; Registration Settings</h3>
 
-            <form class="ip-settings-box" data-form="server-ip">
-              <label for="admin-server-ip-input">Home Page Server IP</label>
-              <div class="ip-settings-row">
-                <input type="text" id="admin-server-ip-input" placeholder="e.g., play.crownfallsmp.net" />
-                <button type="submit" id="btn-save-server-ip" class="btn-primary btn-sm">Save IP</button>
+              <div class="inline-setting">
+                <span>Account Registration:</span>
+                <span id="registration-status-pill" class="reg-status-pill open">OPEN</span>
+                <button type="button" id="btn-toggle-registration" class="btn-secondary btn-sm">Close Registration</button>
+              </div>
+
+              <label for="admin-server-ip-input">Server IP Address</label>
+              <div class="ip-edit-row">
+                <input type="text" id="admin-server-ip-input" placeholder="play.crownfallsmp.net" />
+                <button type="button" id="btn-save-ip" class="btn-primary btn-sm">Save IP</button>
                 <span id="ip-save-feedback" class="success-text" style="display: none;">Saved!</span>
               </div>
-            </form>
+            </div>
 
-            <div id="admin-items-list" class="admin-items-list" style="margin-top: 1.25rem;"></div>
+            <h3 class="section-heading">Existing Posts &amp; Rules</h3>
+            <div id="admin-items-list" class="stack-list"></div>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
