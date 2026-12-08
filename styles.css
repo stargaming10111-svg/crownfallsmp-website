@@ -251,6 +251,15 @@ h1 {
   background: var(--bg-card-hover);
 }
 
+.card-photo {
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 0.85rem;
+  border: 1px solid var(--border-subtle);
+}
+
 .card h2, .card h3 {
   margin: 0 0 0.35rem;
   color: #fff;
@@ -312,13 +321,18 @@ button {
   font-family: inherit;
 }
 
-.btn-primary, .btn-secondary, .btn-danger-outline, .btn-delete {
+.btn-primary, .btn-secondary, .btn-danger-outline, .btn-edit, .btn-delete {
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.btn-sm {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
 }
 
 .btn-primary {
@@ -350,6 +364,19 @@ button {
 
 .btn-danger-outline:hover {
   background: rgba(239, 68, 68, 0.18);
+}
+
+.btn-edit {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--gold-light);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.btn-edit:hover {
+  background: var(--gold);
+  color: #090b10;
 }
 
 .btn-delete {
@@ -384,15 +411,19 @@ button {
   gap: 0.75rem;
 }
 
-.admin-form label {
+.admin-form label,
+.edit-box label {
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--text-muted);
 }
 
-.admin-form input,
+.admin-form input[type="text"],
+.admin-form input[type="password"],
 .admin-form select,
-.admin-form textarea {
+.admin-form textarea,
+.edit-box input[type="text"],
+.edit-box textarea {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
@@ -403,11 +434,43 @@ button {
   font-size: 0.95rem;
 }
 
+.admin-form input[type="file"],
+.edit-box input[type="file"] {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
 .admin-form input:focus,
 .admin-form select:focus,
-.admin-form textarea:focus {
+.admin-form textarea:focus,
+.edit-box input:focus,
+.edit-box textarea:focus {
   outline: none;
   border-color: var(--gold);
+}
+
+#photo-field-group {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.photo-preview-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  background: rgba(8, 10, 16, 0.75);
+  border: 1px solid var(--border-subtle);
+}
+
+.photo-preview-img {
+  width: 120px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
 }
 
 .publish-row {
@@ -425,21 +488,50 @@ button {
   gap: 0.65rem;
 }
 
-.admin-item-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+.admin-item-card {
   padding: 0.85rem 1rem;
   border-radius: 10px;
   background: rgba(12, 16, 26, 0.85);
   border: 1px solid var(--border-subtle);
 }
 
+.admin-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-item-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-row-btns {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.edit-box {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .admin-item-tag {
   display: inline-block;
   padding: 0.15rem 0.5rem;
-  margin-right: 0.5rem;
+  margin-right: 0.25rem;
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 700;
@@ -463,3 +555,4 @@ button {
 .empty-state {
   color: var(--text-muted);
   font-style: italic;
+}

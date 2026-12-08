@@ -70,7 +70,7 @@
       <!-- Login Gate -->
       <div id="admin-login-box">
         <h1>Admin Control Panel</h1>
-        <p class="section-desc">Enter the staff password to add or delete announcements, rules, events, and updates. (Password: <code>crownfall123</code>)</p>
+        <p class="section-desc">Enter the staff password to manage announcements, rules, events, and updates.</p>
         <div class="admin-form">
           <input type="password" id="admin-password-input" placeholder="Enter admin password..." onkeydown="if(event.key==='Enter') window.unlockAdmin()" />
           <button type="button" class="btn-primary" onclick="window.unlockAdmin()">Unlock Panel</button>
@@ -83,7 +83,7 @@
         <div class="admin-header-row">
           <div>
             <h1>Admin Control Panel</h1>
-            <p class="section-desc">Add or remove items across your website tabs.</p>
+            <p class="section-desc">Add, edit, or remove items across your website tabs.</p>
           </div>
           <div class="admin-actions">
             <button type="button" class="btn-danger-outline" onclick="window.resetDefaults()">Reset Defaults</button>
@@ -95,7 +95,7 @@
           <h2>Add New Content</h2>
 
           <label for="item-category">Target Tab</label>
-          <select id="item-category" onchange="window.toggleMetaField()">
+          <select id="item-category" onchange="window.toggleCategoryFields()">
             <option value="home">Home (Featured Announcement)</option>
             <option value="rules">Rules</option>
             <option value="events">Events</option>
@@ -108,6 +108,19 @@
           <div id="meta-field-group">
             <label for="item-meta">Date / Version Tag</label>
             <input type="text" id="item-meta" placeholder="e.g., Saturday at 7:00 PM EST or v1.4" />
+          </div>
+
+          <div id="photo-field-group">
+            <label for="item-photo-url">Photo URL (optional)</label>
+            <input type="text" id="item-photo-url" placeholder="https://example.com/screenshot.png" oninput="window.updateNewPhotoPreview()" />
+
+            <label for="item-photo-file">Or Upload Photo File (optional)</label>
+            <input type="file" id="item-photo-file" accept="image/*" onchange="window.handleNewPhotoFile(this)" />
+
+            <div id="new-photo-preview-wrap" class="photo-preview-wrap" style="display: none;">
+              <img id="new-photo-preview" class="photo-preview-img" alt="Selected preview" />
+              <button type="button" class="btn-secondary btn-sm" onclick="window.clearNewPhoto()">Remove Photo</button>
+            </div>
           </div>
 
           <label for="item-body">Description / Details</label>
