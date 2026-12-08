@@ -1,6 +1,16 @@
 (function () {
-  var STORAGE_KEY = "crownfall_smp_3files_v7";
-  var SESSION_KEY = "crownfall_smp_session_v7";
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBvMeKPTCNUA9wmjyOFoQjTjxt66CE_P-M",
+    authDomain: "crownfall-smp.firebaseapp.com",
+    projectId: "crownfall-smp",
+    storageBucket: "crownfall-smp.firebasestorage.app",
+    messagingSenderId: "491814527840",
+    appId: "1:491814527840:web:69812e4957a47d4b405"
+  };
+
+  var STORAGE_KEY = "crownfall_smp_3files_v8";
+  var SESSION_KEY = "crownfall_smp_session_v8";
+  var CLOUD_DOC_PATH = ["crownfall_smp", "main_state"];
   var memoryStore = {};
 
   var defaultData = {
@@ -102,39 +112,45 @@
     } catch (e) {}
   }
 
-  function loadData() {
+  function normalizeState(rawObj) {
+    var parsed = rawObj && typeof rawObj === "object" ? rawObj : {};
+    var normalized = {
+      serverIp:
+        typeof parsed.serverIp === "string" && parsed.serverIp.trim()
+          ? parsed.serverIp.trim()
+          : defaultData.serverIp,
+      registrationOpen:
+        typeof parsed.registrationOpen === "boolean" ? parsed.registrationOpen : true,
+      pendingRequests: Array.isArray(parsed.pendingRequests) ? parsed.pendingRequests : [],
+      users:
+        Array.isArray(parsed.users) && parsed.users.length > 0
+          ? parsed.users
+          : cloneDefaults().users,
+      home: Array.isArray(parsed.home) ? parsed.home : [],
+      rules: Array.isArray(parsed.rules) ? parsed.rules : [],
+      events: Array.isArray(parsed.events) ? parsed.events : [],
+      updates: Array.isArray(parsed.updates) ? parsed.updates : []
+    };
+
+    for (var i = 0; i < normalized.users.length; i++) {
+      if (typeof normalized.users[i].plays !== "boolean") {
+        normalized.users[i].plays = true;
+      }
+    }
+    return normalized;
+  }
+
+  function loadLocalData() {
     try {
       var raw = storageGet(STORAGE_KEY);
       if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          parsed.serverIp =
-            typeof parsed.serverIp === "string" && parsed.serverIp.trim()
-              ? parsed.serverIp.trim()
-              : defaultData.serverIp;
-          parsed.registrationOpen =
-            typeof parsed.registrationOpen === "boolean" ? parsed.registrationOpen : true;
-          parsed.pendingRequests = Array.isArray(parsed.pendingRequests) ? parsed.pendingRequests : [];
-          if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
-            parsed.users = cloneDefaults().users;
-          }
-          for (var i = 0; i < parsed.users.length; i++) {
-            if (typeof parsed.users[i].plays !== "boolean") {
-              parsed.users[i].plays = true;
-            }
-          }
-          parsed.home = Array.isArray(parsed.home) ? parsed.home : [];
-          parsed.rules = Array.isArray(parsed.rules) ? parsed.rules : [];
-          parsed.events = Array.isArray(parsed.events) ? parsed.events : [];
-          parsed.updates = Array.isArray(parsed.updates) ? parsed.updates : [];
-          return parsed;
-        }
+        return normalizeState(JSON.parse(raw));
       }
     } catch (e) {}
     return cloneDefaults();
   }
 
-  var siteData = loadData();
+  var siteData = loadLocalData();
   var currentUserId = storageGet(SESSION_KEY) || null;
   var editingItemId = null;
   var newItemPhotoData = "";
@@ -142,11 +158,33 @@
   var activeTabName = "home";
   var activeAdminSubtab = "users";
   var activeAuthMode = "login";
+  var firestoreDb = null;
+  var cloudDocRef = null;
+  var cloudEnabled = false;
+  var suppressNextCloudSync = false;
+
+  function hasFirebaseConfig() {
+    return Boolean(
+      FIREBASE_CONFIG &&
+        FIREBASE_CONFIG.apiKey &&
+        FIREBASE_CONFIG.projectId &&
+        window.firebase &&
+        window.firebase.firestore
+    );
+  }
 
   function saveData() {
-    var ok = storageSet(STORAGE_KEY, JSON.stringify(siteData));
-    if (!ok) {
-      setAuthMessage("Saved in session memory (browser storage is restricted or full).", "error");
+    var stateToSave = normalizeState(siteData);
+    siteData = stateToSave;
+    storageSet(STORAGE_KEY, JSON.stringify(stateToSave));
+
+    if (cloudEnabled && cloudDocRef && !suppressNextCloudSync) {
+      cloudDocRef.set(stateToSave).catch(function (err) {
+        setAuthMessage(
+          "Sync error: " + (err && err.message ? err.message : "check database permissions"),
+          "error"
+        );
+      });
     }
   }
 
@@ -364,7 +402,7 @@
     renderAdminRequests();
     switchAuthMode("login");
     setAuthMessage(
-      "Account request submitted! An admin must approve it before you can log in.",
+      "Account request submitted! Admins can now review it in the Requests tab.",
       "success"
     );
   }
@@ -1167,6 +1205,49 @@
     }
   }
 
+  function initCloudSync() {
+    if (!hasFirebaseConfig()) {
+      return;
+    }
+
+    try {
+      var app = window.firebase.apps.length
+        ? window.firebase.app()
+        : window.firebase.initializeApp(FIREBASE_CONFIG);
+      firestoreDb = app.firestore();
+      cloudDocRef = firestoreDb.collection(CLOUD_DOC_PATH[0]).doc(CLOUD_DOC_PATH[1]);
+      cloudEnabled = true;
+
+      cloudDocRef.onSnapshot(
+        function (docSnap) {
+          if (!docSnap.exists) {
+            cloudDocRef.set(normalizeState(siteData)).catch(function () {});
+            return;
+          }
+          var remoteData = normalizeState(docSnap.data());
+          suppressNextCloudSync = true;
+          siteData = remoteData;
+          storageSet(STORAGE_KEY, JSON.stringify(remoteData));
+          suppressNextCloudSync = false;
+
+          if (currentUserId && !getCurrentUser()) {
+            currentUserId = null;
+            storageRemove(SESSION_KEY);
+          }
+
+          syncAuthView();
+          renderAll();
+        },
+        function (err) {
+          setAuthMessage(
+            "Sync error: " + (err && err.message ? err.message : "check database permissions"),
+            "error"
+          );
+        }
+      );
+    } catch (e) {}
+  }
+
   document.addEventListener("submit", function (event) {
     var form = event.target ? event.target.closest("[data-form]") : null;
     if (!form) return;
@@ -1252,4 +1333,5 @@
 
   syncAuthView();
   renderAll();
+  initCloudSync();
 })();
