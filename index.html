@@ -4,110 +4,205 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crownfall SMP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fira+Code:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="auth-gate" class="auth-gate">
-    <div class="auth-card">
-      <div class="brand-header">
-        <span class="brand-tag">MINECRAFT SMP</span>
+    <div class="auth-split-card">
+      <div class="auth-showcase-pane">
+        <span class="brand-tag">SEASON 1 • REALM HUB</span>
         <h1>Crownfall SMP</h1>
-        <p>Sign in or request an account to join the community hub.</p>
+        <p>Forge alliances, claim territories, conquer custom bosses, and shape the realm's history.</p>
+        <div class="auth-ip-pill">
+          <span>SERVER ADDRESS</span>
+          <code>crownfalls2.playwithbao.com</code>
+        </div>
       </div>
 
-      <div class="auth-mode-switch">
-        <button type="button" id="btn-mode-login" class="mode-btn active">Log In</button>
-        <button type="button" id="btn-mode-register" class="mode-btn">Create Account</button>
-      </div>
-
-      <div id="auth-message" class="auth-feedback" style="display: none;"></div>
-
-      <div id="login-form-box" class="auth-form-grid">
-        <label for="login-username">Username</label>
-        <input type="text" id="login-username" placeholder="Enter your username" autocomplete="username" />
-
-        <label for="login-password">Password</label>
-        <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" />
-
-        <button type="button" id="btn-submit-login" class="btn-primary">Log In</button>
-      </div>
-
-      <div id="register-form-box" style="display: none;">
-        <div id="register-form-fields" class="auth-form-grid">
-          <label for="register-username">Choose Username</label>
-          <input type="text" id="register-username" placeholder="Min. 2 characters" autocomplete="username" />
-
-          <label for="register-password">Choose Password</label>
-          <input type="password" id="register-password" placeholder="Min. 4 characters" autocomplete="new-password" />
-
-          <button type="button" id="btn-submit-register" class="btn-primary">Request Account</button>
+      <div class="auth-form-pane">
+        <div class="auth-mode-switch">
+          <button type="button" id="btn-mode-login" class="mode-btn active">Sign In</button>
+          <button type="button" id="btn-mode-register" class="mode-btn">Request Access</button>
         </div>
 
-        <div id="registration-closed-box" class="closed-notice" style="display: none;">
-          Account registration is currently closed by the server admins.
+        <div id="auth-message" class="auth-feedback" style="display: none;"></div>
+
+        <div id="login-form-box" class="auth-form-grid">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" placeholder="Enter your username" autocomplete="username" />
+
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" />
+
+          <button type="button" id="btn-submit-login" class="btn-primary">Enter Realm Hub</button>
+        </div>
+
+        <div id="register-form-box" style="display: none;">
+          <div id="register-form-fields" class="auth-form-grid">
+            <div class="avatar-picker-row">
+              <div id="reg-avatar-preview-box" class="avatar-circle avatar-lg">
+                <img id="reg-avatar-preview-img" src="" alt="Avatar preview" style="display: none;" />
+                <span id="reg-avatar-fallback">?</span>
+              </div>
+              <div class="avatar-picker-controls">
+                <label for="register-avatar-file">Profile Picture (optional)</label>
+                <div class="avatar-btn-pair">
+                  <label for="register-avatar-file" class="file-trigger-btn">Upload Avatar</label>
+                  <input type="file" id="register-avatar-file" accept="image/*" class="hidden-file-input" />
+                  <button type="button" id="btn-clear-reg-avatar" class="btn-secondary btn-sm" style="display: none;">Remove</button>
+                </div>
+                <input type="text" id="register-avatar-url" placeholder="Or paste https:// avatar URL" />
+              </div>
+            </div>
+
+            <label for="register-username">Choose Username</label>
+            <input type="text" id="register-username" placeholder="Min. 2 characters" autocomplete="username" />
+
+            <label for="register-password">Choose Password</label>
+            <input type="password" id="register-password" placeholder="Min. 4 characters" autocomplete="new-password" />
+
+            <button type="button" id="btn-submit-register" class="btn-primary">Submit Account Request</button>
+          </div>
+
+          <div id="registration-closed-box" class="closed-notice" style="display: none;">
+            Account registration is currently closed by the server admins.
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="app-shell" class="app-shell" style="display: none;">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand-inline">
-          <span class="brand-dot"></span>
-          <strong>Crownfall SMP</strong>
+  <div id="app-shell" class="app-layout" style="display: none;">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-block">
+          <div id="brand-crest" class="brand-crest">
+            <img id="brand-crest-img" src="" alt="Crownfall SMP logo" style="display: none;" />
+            <span id="brand-crest-fallback">CF</span>
+          </div>
+          <div>
+            <strong>Crownfall SMP</strong>
+            <span>SMP NETWORK</span>
+          </div>
         </div>
 
-        <nav class="nav-tabs" aria-label="Primary Navigation">
+        <nav class="side-nav" aria-label="Primary Navigation">
           <button type="button" id="btn-tab-home" class="nav-tab active">Home</button>
           <button type="button" id="btn-tab-rules" class="nav-tab">Rules</button>
           <button type="button" id="btn-tab-events" class="nav-tab">Events</button>
           <button type="button" id="btn-tab-updates" class="nav-tab">Updates</button>
+          <button type="button" id="btn-tab-account" class="nav-tab">Account</button>
           <button type="button" id="btn-tab-admin" class="nav-tab">Admin</button>
         </nav>
-
-        <div class="session-box">
-          <span id="current-user-name" class="session-user"></span>
-          <span id="current-user-badge" class="role-badge" style="display: none;"></span>
-          <button type="button" id="btn-logout" class="btn-secondary btn-sm">Log Out</button>
-        </div>
       </div>
-    </header>
 
-    <main class="main-container">
+      <div class="sidebar-account-dock">
+        <div class="dock-user-info">
+          <div id="sidebar-avatar-box" class="avatar-circle avatar-sm">
+            <img id="sidebar-avatar-img" src="" alt="User avatar" style="display: none;" />
+            <span id="sidebar-avatar-fallback">A</span>
+          </div>
+          <div class="dock-user-text">
+            <span id="current-user-name" class="session-user"></span>
+            <span id="current-user-badge" class="role-badge" style="display: none;"></span>
+          </div>
+        </div>
+        <button type="button" id="btn-logout" class="btn-logout-full">Log Out</button>
+      </div>
+    </aside>
+
+    <main class="main-stage">
       <section id="panel-home" class="tab-panel active">
-        <div class="hero-banner">
-          <div>
-            <span class="hero-kicker">SEASON 1 LIVE</span>
+        <div class="citadel-hero">
+          <div class="citadel-hero-content">
+            <span class="hero-kicker">SEASON 1 • REALM CHRONICLES</span>
             <h2>Welcome to Crownfall SMP</h2>
             <p>Towns, custom bosses, balanced economy, and community sieges.</p>
           </div>
-          <div class="ip-box">
-            <span class="ip-label">Server IP</span>
-            <div class="ip-row">
-              <code id="server-ip">play.crownfallsmp.net</code>
-              <button type="button" id="copy-ip-btn" class="btn-primary btn-sm">Copy IP</button>
-            </div>
-          </div>
         </div>
 
-        <h3 class="section-heading">Announcements</h3>
-        <div id="home-list" class="card-grid"></div>
+        <div class="server-gateway-bar">
+          <div class="gateway-left">
+            <span class="ip-label">JAVA SERVER IP</span>
+            <code id="server-ip">crownfalls2.playwithbao.com</code>
+          </div>
+          <button type="button" id="copy-ip-btn" class="btn-primary">Copy Server IP</button>
+        </div>
+
+        <div class="section-header-row">
+          <h3 class="section-heading">Realm Announcements</h3>
+        </div>
+        <div id="home-list" class="showcase-grid"></div>
       </section>
 
       <section id="panel-rules" class="tab-panel">
-        <h2 class="section-heading">Server Rules</h2>
+        <div class="section-header-row">
+          <h2 class="section-heading">Server Code &amp; Rules</h2>
+        </div>
         <ul id="rules-list" class="rules-list"></ul>
       </section>
 
       <section id="panel-events" class="tab-panel">
-        <h2 class="section-heading">Upcoming Events</h2>
-        <div id="events-list" class="card-grid"></div>
+        <div class="section-header-row">
+          <h2 class="section-heading">Upcoming Realm Events</h2>
+        </div>
+        <div id="events-list" class="showcase-grid"></div>
       </section>
 
       <section id="panel-updates" class="tab-panel">
-        <h2 class="section-heading">Patch Notes &amp; Updates</h2>
-        <div id="updates-list" class="card-grid"></div>
+        <div class="section-header-row">
+          <h2 class="section-heading">Patch Notes &amp; Updates</h2>
+        </div>
+        <div id="updates-list" class="showcase-grid"></div>
+      </section>
+
+      <section id="panel-account" class="tab-panel">
+        <div class="section-header-row">
+          <h2 class="section-heading">Account &amp; Profile Settings</h2>
+        </div>
+
+        <div class="account-grid">
+          <div class="panel-card account-profile-card">
+            <div id="account-avatar-box" class="avatar-circle avatar-xl">
+              <img id="account-avatar-img" src="" alt="Your profile picture" style="display: none;" />
+              <span id="account-avatar-fallback">A</span>
+            </div>
+            <h3 id="account-display-username">Username</h3>
+            <span id="account-display-role" class="role-badge">MEMBER</span>
+            <p id="account-display-joined" class="muted-note">Joined: Member</p>
+
+            <div class="avatar-upload-zone">
+              <label for="account-avatar-file" class="file-drop-label">
+                <strong>Change Profile Picture</strong>
+                <span>Click to upload PNG, JPG, or WEBP</span>
+              </label>
+              <input type="file" id="account-avatar-file" accept="image/*" class="hidden-file-input" />
+              <input type="text" id="account-avatar-url" placeholder="Or paste https:// image URL" />
+              <button type="button" id="btn-remove-account-avatar" class="btn-secondary btn-sm">Remove Picture</button>
+            </div>
+          </div>
+
+          <div class="panel-card form-stack">
+            <h3>Credentials</h3>
+            <div id="account-feedback" class="auth-feedback" style="display: none;"></div>
+
+            <label for="account-username-input">Username</label>
+            <input type="text" id="account-username-input" placeholder="Enter new username" />
+
+            <label for="account-password-input">New Password</label>
+            <input type="password" id="account-password-input" placeholder="Leave blank to keep current password" />
+
+            <label for="account-password-confirm">Confirm New Password</label>
+            <input type="password" id="account-password-confirm" placeholder="Repeat new password" />
+
+            <div class="account-save-row">
+              <button type="button" id="btn-save-account" class="btn-primary">Save Account Changes</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="panel-admin" class="tab-panel">
@@ -158,34 +253,56 @@
                 <input type="text" id="item-meta" placeholder="e.g., Featured, Friday 8 PM EST, v1.2" />
               </div>
 
-              <div id="photo-field-group" class="photo-grid">
-                <div>
-                  <label for="item-photo-url">Photo URL (optional)</label>
-                  <input type="text" id="item-photo-url" placeholder="https://example.com/image.png" />
+              <div id="photo-field-group" class="upload-showcase-box">
+                <div class="upload-split-inputs">
+                  <div>
+                    <label for="item-photo-file" class="file-drop-label">
+                      <strong>Upload Featured Image</strong>
+                      <span>Select a screenshot or artwork from your device</span>
+                    </label>
+                    <input type="file" id="item-photo-file" accept="image/*" class="hidden-file-input" />
+                  </div>
+                  <div>
+                    <label for="item-photo-url">Or Paste Image URL</label>
+                    <input type="text" id="item-photo-url" placeholder="https://example.com/image.png" />
+                  </div>
                 </div>
-                <div>
-                  <label for="item-photo-file">Or Upload Image (optional)</label>
-                  <input type="file" id="item-photo-file" accept="image/*" />
-                </div>
-              </div>
 
-              <div id="new-photo-preview-wrap" class="photo-preview-wrap" style="display: none;">
-                <img id="new-photo-preview" src="" alt="Preview" class="photo-preview-img" />
-                <button type="button" id="btn-clear-new-photo" class="btn-secondary btn-sm">Remove Photo</button>
+                <div id="new-photo-preview-wrap" class="upload-frame-preview" style="display: none;">
+                  <img id="new-photo-preview" src="" alt="Preview" class="upload-frame-img" />
+                  <button type="button" id="btn-clear-new-photo" class="btn-delete btn-sm">Remove Image</button>
+                </div>
               </div>
 
               <label for="item-body">Description / Details</label>
               <textarea id="item-body" rows="4" placeholder="Write details here..."></textarea>
 
-              <div>
-                <button type="button" id="btn-publish" class="btn-primary">Publish Item</button>
+              <div class="form-footer-right">
+                <button type="button" id="btn-publish" class="btn-primary">Publish to Realm</button>
               </div>
             </div>
           </div>
 
           <div id="admin-subpanel-manage" class="admin-subpanel" style="display: none;">
-            <div class="panel-card form-stack" style="margin-bottom: 1.25rem;">
+            <div class="panel-card form-stack" style="margin-bottom: 1.35rem;">
               <h3>Server &amp; Registration Settings</h3>
+
+              <div class="crest-setting-box">
+                <div id="admin-crest-preview" class="brand-crest">
+                  <img id="admin-crest-preview-img" src="" alt="Crest preview" style="display: none;" />
+                  <span id="admin-crest-preview-fallback">CF</span>
+                </div>
+                <div class="crest-setting-controls">
+                  <label>Brand Logo / Crest (Next to Crownfall SMP)</label>
+                  <div class="avatar-btn-pair">
+                    <label for="admin-crest-file" class="file-trigger-btn">Upload Logo</label>
+                    <input type="file" id="admin-crest-file" accept="image/*" class="hidden-file-input" />
+                    <button type="button" id="btn-reset-crest" class="btn-secondary btn-sm">Reset to CF</button>
+                    <span id="crest-save-feedback" class="success-text" style="display: none;">Updated!</span>
+                  </div>
+                  <input type="text" id="admin-crest-url" placeholder="Or paste https:// logo image URL" />
+                </div>
+              </div>
 
               <div class="inline-setting">
                 <span>Account Registration:</span>
@@ -195,7 +312,7 @@
 
               <label for="admin-server-ip-input">Server IP Address</label>
               <div class="ip-edit-row">
-                <input type="text" id="admin-server-ip-input" placeholder="play.crownfallsmp.net" />
+                <input type="text" id="admin-server-ip-input" placeholder="crownfalls2.playwithbao.com" />
                 <button type="button" id="btn-save-ip" class="btn-primary btn-sm">Save IP</button>
                 <span id="ip-save-feedback" class="success-text" style="display: none;">Saved!</span>
               </div>

@@ -12,10 +12,12 @@
   var SESSION_KEY = "crownfall_smp_session_v8";
   var CLOUD_DOC_PATH = ["crownfall_smp", "main_state"];
   var MAX_PHOTO_CHARS = 350000;
+  var MAX_AVATAR_CHARS = 120000;
   var memoryStore = {};
 
   var defaultData = {
-    serverIp: "play.crownfallsmp.net",
+    serverIp: "crownfalls2.playwithbao.com",
+    brandLogo: "",
     registrationOpen: true,
     pendingRequests: [],
     users: [
@@ -23,6 +25,7 @@
         id: "user-admin-1",
         username: "admin",
         password: "crownfall123",
+        avatar: "",
         isAdmin: true,
         plays: true,
         createdAt: "Default Owner"
@@ -120,6 +123,7 @@
         typeof parsed.serverIp === "string" && parsed.serverIp.trim()
           ? parsed.serverIp.trim()
           : defaultData.serverIp,
+      brandLogo: typeof parsed.brandLogo === "string" ? parsed.brandLogo.trim() : "",
       registrationOpen:
         typeof parsed.registrationOpen === "boolean" ? parsed.registrationOpen : true,
       pendingRequests: Array.isArray(parsed.pendingRequests) ? parsed.pendingRequests : [],
@@ -136,6 +140,14 @@
     for (var i = 0; i < normalized.users.length; i++) {
       if (typeof normalized.users[i].plays !== "boolean") {
         normalized.users[i].plays = true;
+      }
+      if (typeof normalized.users[i].avatar !== "string") {
+        normalized.users[i].avatar = "";
+      }
+    }
+    for (var j = 0; j < normalized.pendingRequests.length; j++) {
+      if (typeof normalized.pendingRequests[j].avatar !== "string") {
+        normalized.pendingRequests[j].avatar = "";
       }
     }
     return normalized;
@@ -156,12 +168,15 @@
   var editingItemId = null;
   var newItemPhotoData = "";
   var editItemPhotoData = "";
+  var regAvatarData = "";
+  var accountAvatarDraft = "";
   var activeTabName = "home";
   var activeAdminSubtab = "users";
   var activeAuthMode = "login";
   var firestoreDb = null;
   var cloudDocRef = null;
   var cloudEnabled = false;
+  var hasReceivedInitialSnapshot = false;
   var suppressNextCloudSync = false;
 
   function hasFirebaseConfig() {
@@ -188,7 +203,12 @@
     siteData = stateToSave;
     storageSet(STORAGE_KEY, serialized);
 
-    if (cloudEnabled && cloudDocRef && !suppressNextCloudSync) {
+    if (
+      cloudEnabled &&
+      cloudDocRef &&
+      hasReceivedInitialSnapshot &&
+      !suppressNextCloudSync
+    ) {
       cloudDocRef.set(stateToSave).catch(function (err) {
         setAuthMessage(
           "Sync error: " + (err && err.message ? err.message : "check database permissions"),
@@ -213,10 +233,14 @@
       cloudDocRef.onSnapshot(
         function (docSnap) {
           if (!docSnap.exists) {
-            cloudDocRef.set(normalizeState(siteData)).catch(function () {});
+            if (!hasReceivedInitialSnapshot) {
+              hasReceivedInitialSnapshot = true;
+              cloudDocRef.set(normalizeState(siteData)).catch(function () {});
+            }
             return;
           }
 
+          hasReceivedInitialSnapshot = true;
           suppressNextCloudSync = true;
           siteData = normalizeState(docSnap.data());
           storageSet(STORAGE_KEY, JSON.stringify(siteData));
@@ -264,7 +288,112 @@
     );
   }
 
-  function compressImageFile(file, callback) {
+  function getInitialLetter(name) {
+    var clean = (name || "").trim();
+    return clean ? clean.charAt(0).toUpperCase() : "?";
+  }
+
+  function buildAvatarMiniHtml(avatarUrl, username) {
+    if (isSafePhotoUrl(avatarUrl)) {
+      return (
+        '<span class="avatar-circle avatar-sm"><img src="' +
+        escapeAttr(avatarUrl) +
+        '" alt="' +
+        escapeAttr(username) +
+        '" /></span>'
+      );
+    }
+    return (
+      '<span class="avatar-circle avatar-sm"><span>' +
+      escapeHtml(getInitialLetter(username)) +
+      "</span></span>"
+    );
+  }
+
+  function renderAvatarSlot(imgId, fallbackId, avatarUrl, username) {
+    var imgEl = document.getElementById(imgId);
+    var fbEl = document.getElementById(fallbackId);
+    if (!imgEl || !fbEl) return;
+
+    if (isSafePhotoUrl(avatarUrl)) {
+      imgEl.src = avatarUrl;
+      imgEl.style.display = "block";
+      fbEl.style.display = "none";
+    } else {
+      imgEl.src = "";
+      imgEl.style.display = "none";
+      fbEl.textContent = getInitialLetter(username);
+      fbEl.style.display = "inline";
+    }
+  }
+
+  function flashCrestFeedback() {
+    var feedback = document.getElementById("crest-save-feedback");
+    if (!feedback) return;
+    feedback.style.display = "inline";
+    setTimeout(function () {
+      feedback.style.display = "none";
+    }, 1800);
+  }
+
+  function syncBrandCrest() {
+    var logo = isSafePhotoUrl(siteData.brandLogo) ? siteData.brandLogo.trim() : "";
+    var sidebarImg = document.getElementById("brand-crest-img");
+    var sidebarFallback = document.getElementById("brand-crest-fallback");
+    var adminImg = document.getElementById("admin-crest-preview-img");
+    var adminFallback = document.getElementById("admin-crest-preview-fallback");
+    var urlInput = document.getElementById("admin-crest-url");
+
+    if (sidebarImg && sidebarFallback) {
+      if (logo) {
+        sidebarImg.src = logo;
+        sidebarImg.style.display = "block";
+        sidebarFallback.style.display = "none";
+      } else {
+        sidebarImg.src = "";
+        sidebarImg.style.display = "none";
+        sidebarFallback.style.display = "inline";
+      }
+    }
+
+    if (adminImg && adminFallback) {
+      if (logo) {
+        adminImg.src = logo;
+        adminImg.style.display = "block";
+        adminFallback.style.display = "none";
+      } else {
+        adminImg.src = "";
+        adminImg.style.display = "none";
+        adminFallback.style.display = "inline";
+      }
+    }
+
+    if (urlInput && document.activeElement !== urlInput) {
+      urlInput.value = logo && logo.indexOf("data:image/") !== 0 ? logo : "";
+    }
+  }
+
+  function updateBrandLogo(nextLogo) {
+    var actor = getCurrentUser();
+    if (!actor || !actor.isAdmin) return false;
+
+    var prevLogo = siteData.brandLogo;
+    siteData.brandLogo = isSafePhotoUrl(nextLogo) ? nextLogo.trim() : "";
+    if (!saveData()) {
+      siteData.brandLogo = prevLogo;
+      return false;
+    }
+    syncBrandCrest();
+    flashCrestFeedback();
+    return true;
+  }
+
+  function compressImageFile(file, options, callback) {
+    var opts = options || {};
+    var maxSide = opts.maxSide || 900;
+    var maxChars = opts.maxChars || MAX_PHOTO_CHARS;
+    var cropSquare = Boolean(opts.cropSquare);
+
     if (!file || !file.type || file.type.indexOf("image/") !== 0) {
       callback("", "Please choose a valid image file.");
       return;
@@ -286,36 +415,49 @@
         callback("", "Unsupported or corrupted image file.");
       };
       img.onload = function () {
-        var maxSide = 900;
-        var width = img.naturalWidth || img.width || 1;
-        var height = img.naturalHeight || img.height || 1;
+        var srcW = img.naturalWidth || img.width || 1;
+        var srcH = img.naturalHeight || img.height || 1;
+        var sx = 0;
+        var sy = 0;
+        var sw = srcW;
+        var sh = srcH;
 
-        if (width > maxSide || height > maxSide) {
-          if (width >= height) {
-            height = Math.round((height * maxSide) / width);
-            width = maxSide;
+        if (cropSquare) {
+          var side = Math.min(srcW, srcH);
+          sx = Math.floor((srcW - side) / 2);
+          sy = Math.floor((srcH - side) / 2);
+          sw = side;
+          sh = side;
+        }
+
+        var dstW = sw;
+        var dstH = sh;
+        if (dstW > maxSide || dstH > maxSide) {
+          if (dstW >= dstH) {
+            dstH = Math.round((dstH * maxSide) / dstW);
+            dstW = maxSide;
           } else {
-            width = Math.round((width * maxSide) / height);
-            height = maxSide;
+            dstW = Math.round((dstW * maxSide) / dstH);
+            dstH = maxSide;
           }
         }
 
         var canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, width);
-        canvas.height = Math.max(1, height);
+        canvas.width = Math.max(1, dstW);
+        canvas.height = Math.max(1, dstH);
         var ctx = canvas.getContext("2d");
         if (!ctx) {
           callback("", "Browser canvas unavailable.");
           return;
         }
 
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
         var qualities = [0.78, 0.62, 0.45];
         var compressed = "";
         for (var q = 0; q < qualities.length; q++) {
           compressed = canvas.toDataURL("image/jpeg", qualities[q]);
-          if (compressed.length <= MAX_PHOTO_CHARS) {
+          if (compressed.length <= maxChars) {
             callback(compressed, "");
             return;
           }
@@ -333,6 +475,19 @@
 
   function setAuthMessage(msg, type) {
     var el = document.getElementById("auth-message");
+    if (!el) return;
+    if (!msg) {
+      el.style.display = "none";
+      el.textContent = "";
+      return;
+    }
+    el.textContent = msg;
+    el.className = "auth-feedback " + (type === "error" ? "error-text" : "success-text");
+    el.style.display = "block";
+  }
+
+  function setAccountFeedback(msg, type) {
+    var el = document.getElementById("account-feedback");
     if (!el) return;
     if (!msg) {
       el.style.display = "none";
@@ -398,6 +553,25 @@
     }
   }
 
+  function syncRegAvatarPreview() {
+    var usernameInput = document.getElementById("register-username");
+    var nameVal = usernameInput ? usernameInput.value.trim() : "";
+    var clearBtn = document.getElementById("btn-clear-reg-avatar");
+    renderAvatarSlot("reg-avatar-preview-img", "reg-avatar-fallback", regAvatarData, nameVal);
+    if (clearBtn) {
+      clearBtn.style.display = isSafePhotoUrl(regAvatarData) ? "inline-block" : "none";
+    }
+  }
+
+  function clearRegAvatar() {
+    regAvatarData = "";
+    var fileInput = document.getElementById("register-avatar-file");
+    var urlInput = document.getElementById("register-avatar-url");
+    if (fileInput) fileInput.value = "";
+    if (urlInput) urlInput.value = "";
+    syncRegAvatarPreview();
+  }
+
   function switchAuthMode(mode) {
     activeAuthMode = mode === "register" ? "register" : "login";
     var isLogin = activeAuthMode === "login";
@@ -412,6 +586,7 @@
     if (registerBox) registerBox.style.display = isLogin ? "none" : "block";
     setAuthMessage("", "");
     syncRegistrationUI();
+    syncRegAvatarPreview();
   }
 
   function loginUser() {
@@ -450,6 +625,7 @@
     }
 
     currentUserId = matched.id;
+    accountAvatarDraft = isSafePhotoUrl(matched.avatar) ? matched.avatar : "";
     storageSet(SESSION_KEY, currentUserId);
     if (usernameInput) usernameInput.value = "";
     if (passwordInput) passwordInput.value = "";
@@ -505,6 +681,7 @@
       id: "req-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
       username: username,
       password: password,
+      avatar: isSafePhotoUrl(regAvatarData) ? regAvatarData : "",
       createdAt: new Date().toLocaleDateString()
     });
 
@@ -513,6 +690,7 @@
 
     if (usernameInput) usernameInput.value = "";
     if (passwordInput) passwordInput.value = "";
+    clearRegAvatar();
     renderAdminRequests();
     switchAuthMode("login");
     setAuthMessage(
@@ -525,12 +703,13 @@
     currentUserId = null;
     editingItemId = null;
     editItemPhotoData = "";
+    accountAvatarDraft = "";
     storageRemove(SESSION_KEY);
     syncAuthView();
   }
 
   function applyTabAndSubtabClasses() {
-    var tabs = ["home", "rules", "events", "updates", "admin"];
+    var tabs = ["home", "rules", "events", "updates", "account", "admin"];
     for (var i = 0; i < tabs.length; i++) {
       var name = tabs[i];
       var btn = document.getElementById("btn-tab-" + name);
@@ -556,6 +735,109 @@
     }
   }
 
+  function populateAccountPanel() {
+    var user = getCurrentUser();
+    if (!user) return;
+
+    accountAvatarDraft = isSafePhotoUrl(user.avatar) ? user.avatar : "";
+    renderAvatarSlot("account-avatar-img", "account-avatar-fallback", accountAvatarDraft, user.username);
+
+    var nameHeading = document.getElementById("account-display-username");
+    var roleBadge = document.getElementById("account-display-role");
+    var joinedText = document.getElementById("account-display-joined");
+    var userInput = document.getElementById("account-username-input");
+    var passInput = document.getElementById("account-password-input");
+    var passConfirm = document.getElementById("account-password-confirm");
+    var urlInput = document.getElementById("account-avatar-url");
+    var fileInput = document.getElementById("account-avatar-file");
+
+    if (nameHeading) nameHeading.textContent = user.username;
+    if (roleBadge) {
+      roleBadge.textContent = user.isAdmin ? "ADMIN" : "MEMBER";
+      roleBadge.className = user.isAdmin ? "role-badge" : "role-badge member";
+    }
+    if (joinedText) joinedText.textContent = "Joined: " + (user.createdAt || "Member");
+    if (userInput && document.activeElement !== userInput) userInput.value = user.username;
+    if (passInput) passInput.value = "";
+    if (passConfirm) passConfirm.value = "";
+    if (urlInput && document.activeElement !== urlInput) {
+      urlInput.value =
+        accountAvatarDraft && accountAvatarDraft.indexOf("data:image/") !== 0
+          ? accountAvatarDraft
+          : "";
+    }
+    if (fileInput) fileInput.value = "";
+  }
+
+  function saveAccountChanges() {
+    var user = getCurrentUser();
+    if (!user) return;
+
+    var userInput = document.getElementById("account-username-input");
+    var passInput = document.getElementById("account-password-input");
+    var passConfirm = document.getElementById("account-password-confirm");
+
+    var nextUsername = userInput ? userInput.value.trim() : "";
+    var nextPassword = passInput ? passInput.value : "";
+    var confirmPassword = passConfirm ? passConfirm.value : "";
+
+    if (!nextUsername || nextUsername.length < 2) {
+      setAccountFeedback("Username must be at least 2 characters.", "error");
+      return;
+    }
+
+    var users = siteData.users || [];
+    for (var i = 0; i < users.length; i++) {
+      if (
+        users[i].id !== user.id &&
+        users[i].username.toLowerCase() === nextUsername.toLowerCase()
+      ) {
+        setAccountFeedback("That username is already in use by another member.", "error");
+        return;
+      }
+    }
+
+    var pending = siteData.pendingRequests || [];
+    for (var p = 0; p < pending.length; p++) {
+      if (pending[p].username.toLowerCase() === nextUsername.toLowerCase()) {
+        setAccountFeedback("That username is reserved by a pending request.", "error");
+        return;
+      }
+    }
+
+    if (nextPassword || confirmPassword) {
+      if (nextPassword.length < 4) {
+        setAccountFeedback("New password must be at least 4 characters.", "error");
+        return;
+      }
+      if (nextPassword !== confirmPassword) {
+        setAccountFeedback("New passwords do not match.", "error");
+        return;
+      }
+    }
+
+    var prevUsername = user.username;
+    var prevPassword = user.password;
+    var prevAvatar = user.avatar;
+
+    user.username = nextUsername;
+    if (nextPassword) {
+      user.password = nextPassword;
+    }
+    user.avatar = isSafePhotoUrl(accountAvatarDraft) ? accountAvatarDraft : "";
+
+    if (!saveData()) {
+      user.username = prevUsername;
+      user.password = prevPassword;
+      user.avatar = prevAvatar;
+      return;
+    }
+
+    syncAuthView();
+    renderAll();
+    setAccountFeedback("Account profile updated!", "success");
+  }
+
   function syncAuthView() {
     var user = getCurrentUser();
     var gate = document.getElementById("auth-gate");
@@ -569,7 +851,7 @@
     }
 
     if (gate) gate.style.display = "none";
-    if (shell) shell.style.display = "block";
+    if (shell) shell.style.display = "flex";
 
     var nameEl = document.getElementById("current-user-name");
     var badgeEl = document.getElementById("current-user-badge");
@@ -579,6 +861,8 @@
       badgeEl.textContent = user.isAdmin ? "ADMIN" : "MEMBER";
       badgeEl.className = user.isAdmin ? "role-badge" : "role-badge member";
     }
+
+    renderAvatarSlot("sidebar-avatar-img", "sidebar-avatar-fallback", user.avatar, user.username);
 
     var noAccessBox = document.getElementById("admin-no-access");
     var dashboardBox = document.getElementById("admin-dashboard");
@@ -596,6 +880,7 @@
     applyTabAndSubtabClasses();
     syncRegistrationUI();
     syncServerIPDisplay();
+    syncBrandCrest();
   }
 
   function renderCards(category, containerId) {
@@ -611,19 +896,20 @@
     var html = "";
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
-      var photoHtml = isSafePhotoUrl(item.photo)
-        ? '<img src="' +
+      var mediaHtml = isSafePhotoUrl(item.photo)
+        ? '<div class="showcase-media-frame"><img src="' +
           escapeAttr(item.photo) +
           '" alt="' +
           escapeAttr(item.title) +
-          '" class="card-photo" />'
+          '" /></div>'
         : "";
 
       html +=
-        '<article class="card" style="animation-delay:' +
+        '<article class="showcase-card" style="animation-delay:' +
         i * 0.05 +
         's">' +
-        photoHtml +
+        mediaHtml +
+        '<div class="showcase-body">' +
         (item.meta ? '<span class="card-meta">' + escapeHtml(item.meta) + "</span>" : "") +
         "<h3>" +
         escapeHtml(item.title) +
@@ -631,6 +917,7 @@
         "<p>" +
         escapeHtml(item.body) +
         "</p>" +
+        "</div>" +
         "</article>";
     }
     container.innerHTML = html;
@@ -690,6 +977,7 @@
       html += '<div class="admin-item-card">';
       html += '<div class="admin-item-row">';
       html += '<div class="admin-item-title-wrap">';
+      html += buildAvatarMiniHtml(u.avatar, u.username);
       html += "<strong>" + escapeHtml(u.username) + "</strong>";
       html +=
         '<span class="' +
@@ -775,6 +1063,7 @@
       html += '<div class="admin-item-card">';
       html += '<div class="admin-item-row">';
       html += '<div class="admin-item-title-wrap">';
+      html += buildAvatarMiniHtml(req.avatar, req.username);
       html += "<strong>" + escapeHtml(req.username) + "</strong>";
       html += '<span class="admin-item-tag">Pending Review</span>';
       html +=
@@ -805,12 +1094,12 @@
     return (
       '<img src="' +
       escapeAttr(currentPhoto) +
-      '" alt="Edit preview" class="photo-preview-img" />' +
-      '<button type="button" class="btn-secondary btn-sm" data-action="clear-edit-photo" data-category="' +
+      '" alt="Edit preview" class="upload-frame-img" />' +
+      '<button type="button" class="btn-delete btn-sm" data-action="clear-edit-photo" data-category="' +
       safeCat +
       '" data-id="' +
       safeId +
-      '">Remove Photo</button>'
+      '">Remove Image</button>'
     );
   }
 
@@ -840,9 +1129,7 @@
           "<strong>" +
           escapeHtml(item.title) +
           "</strong>" +
-          (isSafePhotoUrl(item.photo)
-            ? '<span class="card-meta" style="margin:0 0 0 0.4rem;">[Photo]</span>'
-            : "") +
+          (isSafePhotoUrl(item.photo) ? '<span class="card-meta">[Image]</span>' : "") +
           "</div>";
         html += '<div class="admin-row-btns">';
         html +=
@@ -907,7 +1194,7 @@
             html +=
               '<div id="edit-photo-preview-wrap-' +
               safeId +
-              '" class="photo-preview-wrap" style="display:' +
+              '" class="upload-frame-preview" style="display:' +
               (isSafePhotoUrl(currentPhoto) ? "flex" : "none") +
               ';">' +
               buildEditPhotoPreviewHtml(currentPhoto, safeCat, safeId) +
@@ -944,6 +1231,7 @@
 
   function renderAll() {
     syncServerIPDisplay();
+    syncBrandCrest();
     renderCards("home", "home-list");
     renderRules();
     renderCards("events", "events-list");
@@ -952,6 +1240,7 @@
     renderAdminRequests();
     renderAdminList();
     syncRegistrationUI();
+    populateAccountPanel();
   }
 
   function toggleRegistration() {
@@ -1013,6 +1302,7 @@
         id: "user-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
         username: targetReq.username,
         password: targetReq.password,
+        avatar: isSafePhotoUrl(targetReq.avatar) ? targetReq.avatar : "",
         isAdmin: false,
         plays: true,
         createdAt: new Date().toLocaleDateString()
@@ -1073,6 +1363,10 @@
   function switchTab(tabName) {
     activeTabName = tabName || "home";
     applyTabAndSubtabClasses();
+    if (activeTabName === "account") {
+      setAccountFeedback("", "");
+      populateAccountPanel();
+    }
   }
 
   function switchAdminSubtab(subtabName) {
@@ -1081,6 +1375,7 @@
     applyTabAndSubtabClasses();
     if (activeAdminSubtab === "manage") {
       syncServerIPDisplay();
+      syncBrandCrest();
     }
   }
 
@@ -1089,7 +1384,7 @@
     var btn = document.getElementById("copy-ip-btn");
     var ipText =
       (siteData.serverIp && siteData.serverIp.trim()) ||
-      (ipEl ? ipEl.textContent : "play.crownfallsmp.net");
+      (ipEl ? ipEl.textContent : "crownfalls2.playwithbao.com");
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(ipText).catch(function () {});
@@ -1107,7 +1402,7 @@
     if (btn) {
       btn.textContent = "Copied!";
       setTimeout(function () {
-        btn.textContent = "Copy IP";
+        btn.textContent = "Copy Server IP";
       }, 1800);
     }
   }
@@ -1156,7 +1451,10 @@
   function handleNewPhotoFile(input) {
     if (!input || !input.files || !input.files[0]) return;
     var file = input.files[0];
-    compressImageFile(file, function (compressedDataUrl, errorMsg) {
+    compressImageFile(file, { maxSide: 900, maxChars: MAX_PHOTO_CHARS }, function (
+      compressedDataUrl,
+      errorMsg
+    ) {
       if (errorMsg) {
         alert(errorMsg);
         input.value = "";
@@ -1267,7 +1565,10 @@
   function handleEditPhotoFile(id, category, input) {
     if (!input || !input.files || !input.files[0]) return;
     var file = input.files[0];
-    compressImageFile(file, function (compressedDataUrl, errorMsg) {
+    compressImageFile(file, { maxSide: 900, maxChars: MAX_PHOTO_CHARS }, function (
+      compressedDataUrl,
+      errorMsg
+    ) {
       if (errorMsg) {
         alert(errorMsg);
         input.value = "";
@@ -1364,6 +1665,23 @@
     var btnClearNewPhoto = document.getElementById("btn-clear-new-photo");
     var btnPublish = document.getElementById("btn-publish");
 
+    // Admin brand crest controls
+    var adminCrestFile = document.getElementById("admin-crest-file");
+    var adminCrestUrl = document.getElementById("admin-crest-url");
+    var btnResetCrest = document.getElementById("btn-reset-crest");
+
+    // Registration avatar controls
+    var regUsername = document.getElementById("register-username");
+    var regAvatarFile = document.getElementById("register-avatar-file");
+    var regAvatarUrl = document.getElementById("register-avatar-url");
+    var btnClearRegAvatar = document.getElementById("btn-clear-reg-avatar");
+
+    // Account tab controls
+    var accountAvatarFile = document.getElementById("account-avatar-file");
+    var accountAvatarUrl = document.getElementById("account-avatar-url");
+    var btnRemoveAccountAvatar = document.getElementById("btn-remove-account-avatar");
+    var btnSaveAccount = document.getElementById("btn-save-account");
+
     if (btnLogin) {
       btnLogin.addEventListener("click", function () {
         switchAuthMode("login");
@@ -1390,7 +1708,126 @@
     if (btnClearNewPhoto) btnClearNewPhoto.addEventListener("click", clearNewPhoto);
     if (btnPublish) btnPublish.addEventListener("click", publishItem);
 
-    var tabs = ["home", "rules", "events", "updates", "admin"];
+    if (adminCrestFile) {
+      adminCrestFile.addEventListener("change", function () {
+        var input = this;
+        if (!input.files || !input.files[0]) return;
+        compressImageFile(
+          input.files[0],
+          { maxSide: 256, maxChars: MAX_AVATAR_CHARS, cropSquare: true },
+          function (dataUrl, err) {
+            if (err) {
+              alert(err);
+              input.value = "";
+              return;
+            }
+            if (adminCrestUrl) adminCrestUrl.value = "";
+            updateBrandLogo(dataUrl);
+            input.value = "";
+          }
+        );
+      });
+    }
+    if (adminCrestUrl) {
+      adminCrestUrl.addEventListener("change", function () {
+        if (adminCrestFile) adminCrestFile.value = "";
+        updateBrandLogo(this.value.trim());
+      });
+    }
+    if (btnResetCrest) {
+      btnResetCrest.addEventListener("click", function () {
+        if (adminCrestFile) adminCrestFile.value = "";
+        if (adminCrestUrl) adminCrestUrl.value = "";
+        updateBrandLogo("");
+      });
+    }
+
+    if (regUsername) regUsername.addEventListener("input", syncRegAvatarPreview);
+    if (regAvatarUrl) {
+      regAvatarUrl.addEventListener("input", function () {
+        if (regAvatarFile) regAvatarFile.value = "";
+        regAvatarData = this.value.trim();
+        syncRegAvatarPreview();
+      });
+    }
+    if (regAvatarFile) {
+      regAvatarFile.addEventListener("change", function () {
+        var input = this;
+        if (!input.files || !input.files[0]) return;
+        compressImageFile(
+          input.files[0],
+          { maxSide: 256, maxChars: MAX_AVATAR_CHARS, cropSquare: true },
+          function (dataUrl, err) {
+            if (err) {
+              alert(err);
+              input.value = "";
+              return;
+            }
+            regAvatarData = dataUrl;
+            if (regAvatarUrl) regAvatarUrl.value = "";
+            syncRegAvatarPreview();
+          }
+        );
+      });
+    }
+    if (btnClearRegAvatar) btnClearRegAvatar.addEventListener("click", clearRegAvatar);
+
+    if (accountAvatarUrl) {
+      accountAvatarUrl.addEventListener("input", function () {
+        var user = getCurrentUser();
+        if (accountAvatarFile) accountAvatarFile.value = "";
+        accountAvatarDraft = this.value.trim();
+        renderAvatarSlot(
+          "account-avatar-img",
+          "account-avatar-fallback",
+          accountAvatarDraft,
+          user ? user.username : ""
+        );
+      });
+    }
+    if (accountAvatarFile) {
+      accountAvatarFile.addEventListener("change", function () {
+        var input = this;
+        var user = getCurrentUser();
+        if (!input.files || !input.files[0]) return;
+        compressImageFile(
+          input.files[0],
+          { maxSide: 256, maxChars: MAX_AVATAR_CHARS, cropSquare: true },
+          function (dataUrl, err) {
+            if (err) {
+              setAccountFeedback(err, "error");
+              input.value = "";
+              return;
+            }
+            accountAvatarDraft = dataUrl;
+            if (accountAvatarUrl) accountAvatarUrl.value = "";
+            renderAvatarSlot(
+              "account-avatar-img",
+              "account-avatar-fallback",
+              accountAvatarDraft,
+              user ? user.username : ""
+            );
+          }
+        );
+      });
+    }
+    if (btnRemoveAccountAvatar) {
+      btnRemoveAccountAvatar.addEventListener("click", function () {
+        var user = getCurrentUser();
+        accountAvatarDraft = "";
+        if (accountAvatarFile) accountAvatarFile.value = "";
+        if (accountAvatarUrl) accountAvatarUrl.value = "";
+        renderAvatarSlot(
+          "account-avatar-img",
+          "account-avatar-fallback",
+          "",
+          user ? user.username : ""
+        );
+      });
+    }
+    if (btnSaveAccount) btnSaveAccount.addEventListener("click", saveAccountChanges);
+
+    var tabs = ["home", "rules", "events", "updates", "account", "admin"];
     for (var i = 0; i < tabs.length; i++) {
       (function (t) {
         var el = document.getElementById("btn-tab-" + t);
